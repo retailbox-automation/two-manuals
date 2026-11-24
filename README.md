@@ -16,7 +16,7 @@ check opens only after a photo that shows the current one. The app never calls a
 | Step | Where | Firebase AI Logic |
 |---|---|---|
 | Read two manual sections → pack of checks with pages | cloud | `getGenerativeModel(ai, { mode: ONLY_IN_CLOUD })`, JSON `responseSchema` (`src/cloud/packBuilder.ts`) |
-| Cache the pack per seat × car | Firestore `packs/{seat}__{car}` | security rules: read by signed-in users, create once with a validated shape, no update/delete (`firestore.rules`) |
+| Cache the pack per seat × car × child details | Firestore `packs/{key}` (shared, read-only for clients) and `users/{uid}/packs/{key}` (own) | security rules: shared packs are written only by an admin tool, own packs are created once with a validated shape; cached packs are re-checked against the request (`firestore.rules`, `src/cloud/packCache.ts`) |
 | Photo → SHOWN / NOT_SHOWN / UNSURE | on device (Chrome built-in model) | `mode: ONLY_ON_DEVICE`, `initializeDeviceModel()` after a click, `responseConstraint` (`src/device/photoCheck.ts`) |
 | UNSURE, or a safety-tagged check seen as SHOWN → second look | cloud, only with consent | `mode: ONLY_IN_CLOUD` (`src/cloud/cloudChecker.ts`, `src/device/router.ts`) |
 | Step lock | code | pure reducer (`src/flow/stepMachine.ts`) |
@@ -35,6 +35,9 @@ two PDFs of hundreds of pages, and the answer needs both manuals at once.
 - A photo goes to the cloud only when `cloudConsent` is true for that check.
 - Unreadable or out-of-enum model output becomes UNSURE, never SHOWN.
 - The technician pack carries checks, pages and verdicts — never photos.
+- A held cloud second look runs only with consent and only for the same check and the same photo
+  the device looked at; step results carry the attempt number, so a late answer about an earlier
+  photo cannot open the next step.
 
 ## Modules
 
@@ -44,7 +47,8 @@ two PDFs of hundreds of pages, and the answer needs both manuals at once.
 | `src/config/rc.ts` | Remote Config keys and in-code defaults |
 | `src/ui/strings.ts` | every user-facing text; banned-word guard |
 | `src/cloud/packBuilder.ts` | sections of both manuals → validated pack; pages outside the given sections are dropped |
-| `src/cloud/packCache.ts` | Firestore cache, `packKey`, `getOrBuildPack` |
+| `src/cloud/packCache.ts` | two-level Firestore cache (shared read-only + own), `packKey` with child details, `getOrBuildPack` |
+| `src/cloud/manualSource.ts` | load a sliced manual section from Hosting |
 | `src/device/photoCheck.ts` | on-device check, approaches A (direct) and B (describe → decide), typed errors |
 | `src/device/router.ts` | device first; cloud second look rules |
 | `src/flow/stepMachine.ts` | step lock and technician pack |
