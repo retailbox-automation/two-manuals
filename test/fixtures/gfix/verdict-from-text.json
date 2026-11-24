@@ -1,0 +1,151 @@
+{
+  "about": "Fixtures written by lane CT2411-GCODE (Grok), rebuilt against the night-core code by lane CT2411-GFIX (docs/lanes/CT2411-GFIX in the hackathon project, 2026-11-24), accepted and translated to route (c) ('the cloud gives every verdict, the device only hints') by lane CT2411-TMW on 2026-11-24. All inputs are synthetic; '/9j/' is a marker, not a photo. verdictFromText parses device hints and cloud answers alike; unchanged by route (c).",
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "TM-P01",
+      "name": "clean JSON",
+      "source": {
+        "file": "tmp/source-gcode/two-manuals/fixtures/model-replies.json",
+        "pointer": "/cases/0"
+      },
+      "function": "src/ai/verdictParse.ts#verdictFromText",
+      "args": [
+        {
+          "id": "tether_hook_on_anchor",
+          "title": "Top tether hook clipped to the tether anchor",
+          "photo_must_show": "The tether hook closed around the vehicle tether anchor behind the seat, not hanging loose and not on a cargo hook.",
+          "seat_page": 44,
+          "car_page": 79,
+          "safety_tag": true
+        },
+        "{\"result\":\"NOT_SHOWN\",\"reason\":\"The hook is not on the anchor.\"}",
+        "device",
+        "chrome-prompt-api"
+      ],
+      "expected": {
+        "check_id": "tether_hook_on_anchor",
+        "result": "NOT_SHOWN",
+        "reason": "The hook is not on the anchor.",
+        "source": "device",
+        "model": "chrome-prompt-api"
+      }
+    },
+    {
+      "id": "TM-P02",
+      "name": "the word the app must never accept as a verdict",
+      "source": {
+        "file": "tmp/source-gcode/two-manuals/fixtures/model-replies.json",
+        "pointer": "/cases/1"
+      },
+      "function": "src/ai/verdictParse.ts#verdictFromText",
+      "args": [
+        {
+          "id": "tether_hook_on_anchor",
+          "title": "Top tether hook clipped to the tether anchor",
+          "photo_must_show": "The tether hook closed around the vehicle tether anchor behind the seat, not hanging loose and not on a cargo hook.",
+          "seat_page": 44,
+          "car_page": 79,
+          "safety_tag": true
+        },
+        "{\"result\":\"SAFE\",\"reason\":\"Looks fine.\"}",
+        "device",
+        "chrome-prompt-api"
+      ],
+      "expected": {
+        "check_id": "tether_hook_on_anchor",
+        "result": "UNSURE",
+        "reason": "The model answer could not be read.",
+        "source": "device",
+        "model": "chrome-prompt-api"
+      }
+    },
+    {
+      "id": "TM-P03",
+      "name": "prose instead of JSON",
+      "source": {
+        "file": "tmp/source-gcode/two-manuals/fixtures/model-replies.json",
+        "pointer": "/cases/2"
+      },
+      "function": "src/ai/verdictParse.ts#verdictFromText",
+      "args": [
+        {
+          "id": "tether_hook_on_anchor",
+          "title": "Top tether hook clipped to the tether anchor",
+          "photo_must_show": "The tether hook closed around the vehicle tether anchor behind the seat, not hanging loose and not on a cargo hook.",
+          "seat_page": 44,
+          "car_page": 79,
+          "safety_tag": true
+        },
+        "I think the tether is attached correctly.",
+        "device",
+        "chrome-prompt-api"
+      ],
+      "expected": {
+        "check_id": "tether_hook_on_anchor",
+        "result": "UNSURE",
+        "reason": "The model answer could not be read.",
+        "source": "device",
+        "model": "chrome-prompt-api"
+      }
+    },
+    {
+      "id": "TM-P04",
+      "name": "empty object",
+      "source": {
+        "file": "tmp/source-gcode/two-manuals/fixtures/model-replies.json",
+        "pointer": "/cases/3"
+      },
+      "function": "src/ai/verdictParse.ts#verdictFromText",
+      "args": [
+        {
+          "id": "tether_hook_on_anchor",
+          "title": "Top tether hook clipped to the tether anchor",
+          "photo_must_show": "The tether hook closed around the vehicle tether anchor behind the seat, not hanging loose and not on a cargo hook.",
+          "seat_page": 44,
+          "car_page": 79,
+          "safety_tag": true
+        },
+        "{}",
+        "device",
+        "chrome-prompt-api"
+      ],
+      "expected": {
+        "check_id": "tether_hook_on_anchor",
+        "result": "UNSURE",
+        "reason": "The model answer could not be read.",
+        "source": "device",
+        "model": "chrome-prompt-api"
+      }
+    },
+    {
+      "id": "TM-P05",
+      "name": "a reason far past 120 characters is cut, not rejected",
+      "source": {
+        "file": "tmp/source-gcode/two-manuals/fixtures/model-replies.json",
+        "pointer": "/cases/4"
+      },
+      "function": "src/ai/verdictParse.ts#verdictFromText",
+      "args": [
+        {
+          "id": "tether_hook_on_anchor",
+          "title": "Top tether hook clipped to the tether anchor",
+          "photo_must_show": "The tether hook closed around the vehicle tether anchor behind the seat, not hanging loose and not on a cargo hook.",
+          "seat_page": 44,
+          "car_page": 79,
+          "safety_tag": true
+        },
+        "{\"result\":\"SHOWN\",\"reason\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+        "device",
+        "chrome-prompt-api"
+      ],
+      "expected": {
+        "check_id": "tether_hook_on_anchor",
+        "result": "SHOWN",
+        "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "source": "device",
+        "model": "chrome-prompt-api"
+      }
+    }
+  ]
+}

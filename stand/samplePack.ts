@@ -21,7 +21,7 @@ export const SAMPLE_PACK: Pack = {
     },
     {
       id: 'c2_tether_under_headrest',
-      title: 'The top tether strap passes under the vehicle head restraint, between its two posts.',
+      title: "The top tether strap passes under the vehicle head restraint, between its two posts (as this vehicle's manual requires).",
       photo_must_show:
         "The vehicle head restraint with both posts and the car seat's tether strap going through the gap below the head restraint, between the posts.",
       seat_page: 45,
@@ -53,6 +53,15 @@ export const SAMPLE_PACK: Pack = {
         "The car seat's recline indicator up close: the bubble or ball inside the marked allowed zone, or the indicator line level with the ground.",
       seat_page: 22,
       car_page: null,
+      safety_tag: true,
+    },
+    {
+      id: 'c6_belt_through_path_buckled',
+      title: "The vehicle seat belt goes through the car seat's belt path and is buckled.",
+      photo_must_show:
+        "The vehicle seat belt passing through the car seat's belt path opening, and the belt's latch plate inserted into the buckle.",
+      seat_page: 36,
+      car_page: 74,
       safety_tag: true,
     },
     {

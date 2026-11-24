@@ -1,0 +1,363 @@
+{
+  "about": "Fixtures written by lane CT2411-GCODE (Grok), rebuilt against the night-core code by lane CT2411-GFIX (docs/lanes/CT2411-GFIX in the hackathon project, 2026-11-24), accepted and translated to route (c) ('the cloud gives every verdict, the device only hints') by lane CT2411-TMW on 2026-11-24. All inputs are synthetic; '/9j/' is a marker, not a photo. Requests carry carYear and editions (reg:e1ee913e); TM-B04 keeps the legacy request to prove it is refused.",
+  "schema_version": 2,
+  "cases": [
+    {
+      "id": "TM-B01",
+      "name": "good reply",
+      "source": {
+        "file": "tmp/source-gcode/two-manuals/fixtures/pack-build.json",
+        "pointer": "/good_reply"
+      },
+      "function": "src/cloud/packBuilder.ts#buildPack",
+      "request": {
+        "seat": "demo-seat-2026",
+        "car": "sienna-2026",
+        "sections": [
+          {
+            "manual": "seat",
+            "title": "Installation",
+            "firstPage": 15,
+            "lastPage": 52,
+            "content": {
+              "kind": "text",
+              "pages": [
+                {
+                  "page": 31,
+                  "text": "Clip both lower connectors onto the vehicle anchors."
+                }
+              ]
+            }
+          },
+          {
+            "manual": "car",
+            "title": "1-2. Child safety",
+            "firstPage": 65,
+            "lastPage": 84,
+            "content": {
+              "kind": "text",
+              "pages": [
+                {
+                  "page": 79,
+                  "text": "Attach the top tether hook to the anchor behind the seat."
+                }
+              ]
+            }
+          }
+        ],
+        "carYear": 2026,
+        "editions": {
+          "seat": "synthetic-1",
+          "car": "synthetic-1"
+        }
+      },
+      "limits": {
+        "minChecks": 5,
+        "maxChecks": 7
+      },
+      "model_stub": {
+        "text": "{\"checks\":[{\"id\":\"Lower Anchors!\",\"title\":\"Both lower connectors latched\",\"photo_must_show\":\"Both connectors clipped to the anchor bars.\",\"seat_page\":31,\"car_page\":72,\"safety_tag\":true},{\"id\":\"tether_hook_on_anchor\",\"title\":\"Top tether hook on the anchor\",\"photo_must_show\":\"The hook closed on the tether anchor.\",\"seat_page\":44,\"car_page\":79,\"safety_tag\":true},{\"id\":\"tether_routed\",\"title\":\"Tether routed under the head restraint\",\"photo_must_show\":\"The strap passing under the head restraint.\",\"seat_page\":null,\"car_page\":80,\"safety_tag\":true},{\"id\":\"chest_clip\",\"title\":\"Chest clip at armpit level\",\"photo_must_show\":\"The clip closed at armpit level.\",\"seat_page\":24,\"car_page\":null,\"safety_tag\":false},{\"id\":\"level_indicator\",\"title\":\"Indicator inside the zone\",\"photo_must_show\":\"The bubble inside the marked zone.\",\"seat_page\":18,\"car_page\":null,\"safety_tag\":false}]}",
+        "model": "gemini-3.5-flash-lite"
+      },
+      "expected": {
+        "pack": {
+          "seat": "demo-seat-2026",
+          "car": "sienna-2026",
+          "car_year": 2026,
+          "seat_edition": "synthetic-1",
+          "car_edition": "synthetic-1",
+          "checks": [
+            {
+              "id": "lower-anchors",
+              "title": "Both lower connectors latched",
+              "photo_must_show": "Both connectors clipped to the anchor bars.",
+              "seat_page": 31,
+              "car_page": 72,
+              "safety_tag": true
+            },
+            {
+              "id": "tether-hook-on-anchor",
+              "title": "Top tether hook on the anchor",
+              "photo_must_show": "The hook closed on the tether anchor.",
+              "seat_page": 44,
+              "car_page": 79,
+              "safety_tag": true
+            },
+            {
+              "id": "tether-routed",
+              "title": "Tether routed under the head restraint",
+              "photo_must_show": "The strap passing under the head restraint.",
+              "seat_page": null,
+              "car_page": 80,
+              "safety_tag": true
+            },
+            {
+              "id": "chest-clip",
+              "title": "Chest clip at armpit level",
+              "photo_must_show": "The clip closed at armpit level.",
+              "seat_page": 24,
+              "car_page": null,
+              "safety_tag": false
+            },
+            {
+              "id": "level-indicator",
+              "title": "Indicator inside the zone",
+              "photo_must_show": "The bubble inside the marked zone.",
+              "seat_page": 18,
+              "car_page": null,
+              "safety_tag": false
+            }
+          ]
+        },
+        "model": "gemini-3.5-flash-lite",
+        "dropped": []
+      }
+    },
+    {
+      "id": "TM-B02",
+      "name": "page outside section",
+      "source": {
+        "file": "tmp/source-gcode/two-manuals/fixtures/pack-build.json",
+        "pointer": "/page_outside_section"
+      },
+      "function": "src/cloud/packBuilder.ts#buildPack",
+      "request": {
+        "seat": "demo-seat-2026",
+        "car": "sienna-2026",
+        "sections": [
+          {
+            "manual": "seat",
+            "title": "Installation",
+            "firstPage": 15,
+            "lastPage": 52,
+            "content": {
+              "kind": "text",
+              "pages": [
+                {
+                  "page": 31,
+                  "text": "Clip both lower connectors onto the vehicle anchors."
+                }
+              ]
+            }
+          },
+          {
+            "manual": "car",
+            "title": "1-2. Child safety",
+            "firstPage": 65,
+            "lastPage": 84,
+            "content": {
+              "kind": "text",
+              "pages": [
+                {
+                  "page": 79,
+                  "text": "Attach the top tether hook to the anchor behind the seat."
+                }
+              ]
+            }
+          }
+        ],
+        "carYear": 2026,
+        "editions": {
+          "seat": "synthetic-1",
+          "car": "synthetic-1"
+        }
+      },
+      "limits": {
+        "minChecks": 5,
+        "maxChecks": 7
+      },
+      "model_stub": {
+        "text": "{\"checks\":[{\"id\":\"Lower Anchors!\",\"title\":\"Both lower connectors latched\",\"photo_must_show\":\"Both connectors clipped to the anchor bars.\",\"seat_page\":31,\"car_page\":72,\"safety_tag\":true},{\"id\":\"tether_hook_on_anchor\",\"title\":\"Top tether hook on the anchor\",\"photo_must_show\":\"The hook closed on the tether anchor.\",\"seat_page\":44,\"car_page\":79,\"safety_tag\":true},{\"id\":\"tether_routed\",\"title\":\"Tether routed under the head restraint\",\"photo_must_show\":\"The strap passing under the head restraint.\",\"seat_page\":null,\"car_page\":80,\"safety_tag\":true},{\"id\":\"chest_clip\",\"title\":\"Chest clip at armpit level\",\"photo_must_show\":\"The clip closed at armpit level.\",\"seat_page\":24,\"car_page\":null,\"safety_tag\":false},{\"id\":\"level_indicator\",\"title\":\"Indicator inside the zone\",\"photo_must_show\":\"The bubble inside the marked zone.\",\"seat_page\":18,\"car_page\":null,\"safety_tag\":false},{\"id\":\"invented_page\",\"title\":\"A check citing a page the model never saw\",\"photo_must_show\":\"Anything.\",\"seat_page\":31,\"car_page\":12,\"safety_tag\":false}]}",
+        "model": "gemini-3.5-flash-lite"
+      },
+      "expected": {
+        "pack": {
+          "seat": "demo-seat-2026",
+          "car": "sienna-2026",
+          "car_year": 2026,
+          "seat_edition": "synthetic-1",
+          "car_edition": "synthetic-1",
+          "checks": [
+            {
+              "id": "lower-anchors",
+              "title": "Both lower connectors latched",
+              "photo_must_show": "Both connectors clipped to the anchor bars.",
+              "seat_page": 31,
+              "car_page": 72,
+              "safety_tag": true
+            },
+            {
+              "id": "tether-hook-on-anchor",
+              "title": "Top tether hook on the anchor",
+              "photo_must_show": "The hook closed on the tether anchor.",
+              "seat_page": 44,
+              "car_page": 79,
+              "safety_tag": true
+            },
+            {
+              "id": "tether-routed",
+              "title": "Tether routed under the head restraint",
+              "photo_must_show": "The strap passing under the head restraint.",
+              "seat_page": null,
+              "car_page": 80,
+              "safety_tag": true
+            },
+            {
+              "id": "chest-clip",
+              "title": "Chest clip at armpit level",
+              "photo_must_show": "The clip closed at armpit level.",
+              "seat_page": 24,
+              "car_page": null,
+              "safety_tag": false
+            },
+            {
+              "id": "level-indicator",
+              "title": "Indicator inside the zone",
+              "photo_must_show": "The bubble inside the marked zone.",
+              "seat_page": 18,
+              "car_page": null,
+              "safety_tag": false
+            },
+            {
+              "id": "invented-page",
+              "title": "A check citing a page the model never saw",
+              "photo_must_show": "Anything.",
+              "seat_page": 31,
+              "car_page": null,
+              "safety_tag": false
+            }
+          ]
+        },
+        "model": "gemini-3.5-flash-lite",
+        "dropped": [
+          {
+            "id": "invented-page",
+            "why": "car_page 12 is outside the car manual sections"
+          }
+        ]
+      }
+    },
+    {
+      "id": "TM-B03",
+      "name": "only invented pages",
+      "source": {
+        "file": "tmp/source-gcode/two-manuals/fixtures/pack-build.json",
+        "pointer": "/only_invented_pages"
+      },
+      "function": "src/cloud/packBuilder.ts#buildPack",
+      "request": {
+        "seat": "demo-seat-2026",
+        "car": "sienna-2026",
+        "sections": [
+          {
+            "manual": "seat",
+            "title": "Installation",
+            "firstPage": 15,
+            "lastPage": 52,
+            "content": {
+              "kind": "text",
+              "pages": [
+                {
+                  "page": 31,
+                  "text": "Clip both lower connectors onto the vehicle anchors."
+                }
+              ]
+            }
+          },
+          {
+            "manual": "car",
+            "title": "1-2. Child safety",
+            "firstPage": 65,
+            "lastPage": 84,
+            "content": {
+              "kind": "text",
+              "pages": [
+                {
+                  "page": 79,
+                  "text": "Attach the top tether hook to the anchor behind the seat."
+                }
+              ]
+            }
+          }
+        ],
+        "carYear": 2026,
+        "editions": {
+          "seat": "synthetic-1",
+          "car": "synthetic-1"
+        }
+      },
+      "limits": {
+        "minChecks": 5,
+        "maxChecks": 7
+      },
+      "model_stub": {
+        "text": "{\"checks\":[{\"id\":\"made_up\",\"title\":\"Cites nothing real\",\"photo_must_show\":\"Anything.\",\"seat_page\":900,\"car_page\":3,\"safety_tag\":true}]}",
+        "model": "gemini-3.5-flash-lite"
+      },
+      "expected": {
+        "rejects": {
+          "code": "too_few_checks"
+        }
+      }
+    },
+    {
+      "id": "TM-B04",
+      "name": "legacy request without model year and editions is refused before the cloud",
+      "source": {
+        "file": "tmp/source-gcode/two-manuals/fixtures/pack-build.json",
+        "pointer": "/good_reply"
+      },
+      "function": "src/cloud/packBuilder.ts#buildPack",
+      "request": {
+        "seat": "demo-seat-2026",
+        "car": "sienna-2026",
+        "sections": [
+          {
+            "manual": "seat",
+            "title": "Installation",
+            "firstPage": 15,
+            "lastPage": 52,
+            "content": {
+              "kind": "text",
+              "pages": [
+                {
+                  "page": 31,
+                  "text": "Clip both lower connectors onto the vehicle anchors."
+                }
+              ]
+            }
+          },
+          {
+            "manual": "car",
+            "title": "1-2. Child safety",
+            "firstPage": 65,
+            "lastPage": 84,
+            "content": {
+              "kind": "text",
+              "pages": [
+                {
+                  "page": 79,
+                  "text": "Attach the top tether hook to the anchor behind the seat."
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "limits": {
+        "minChecks": 5,
+        "maxChecks": 7
+      },
+      "model_stub": {
+        "text": "{\"checks\":[{\"id\":\"Lower Anchors!\",\"title\":\"Both lower connectors latched\",\"photo_must_show\":\"Both connectors clipped to the anchor bars.\",\"seat_page\":31,\"car_page\":72,\"safety_tag\":true},{\"id\":\"tether_hook_on_anchor\",\"title\":\"Top tether hook on the anchor\",\"photo_must_show\":\"The hook closed on the tether anchor.\",\"seat_page\":44,\"car_page\":79,\"safety_tag\":true},{\"id\":\"tether_routed\",\"title\":\"Tether routed under the head restraint\",\"photo_must_show\":\"The strap passing under the head restraint.\",\"seat_page\":null,\"car_page\":80,\"safety_tag\":true},{\"id\":\"chest_clip\",\"title\":\"Chest clip at armpit level\",\"photo_must_show\":\"The clip closed at armpit level.\",\"seat_page\":24,\"car_page\":null,\"safety_tag\":false},{\"id\":\"level_indicator\",\"title\":\"Indicator inside the zone\",\"photo_must_show\":\"The bubble inside the marked zone.\",\"seat_page\":18,\"car_page\":null,\"safety_tag\":false}]}",
+        "model": "gemini-3.5-flash-lite"
+      },
+      "expected": {
+        "rejects": {
+          "code": "bad_request"
+        },
+        "modelCalls": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,672 @@
+{
+  "about": "Fixtures written by lane CT2411-GCODE (Grok), rebuilt against the night-core code by lane CT2411-GFIX (docs/lanes/CT2411-GFIX in the hackathon project, 2026-11-24), accepted and translated to route (c) ('the cloud gives every verdict, the device only hints') by lane CT2411-TMW on 2026-11-24. All inputs are synthetic; '/9j/' is a marker, not a photo.",
+  "schema_version": 2,
+  "assertion": "Compare expected with RouteResult; absent heldReason/cloudError/hintError count as null; cloudCalls/deviceCalls are counted on the injected stubs; photoKey equals photoKey(args[1]); check_id equals args[0].id.",
+  "cases": [
+    {
+      "id": "TM-R01",
+      "name": "device SHOWN, photo on screen, check has no safety tag",
+      "source": {
+        "file": "tmp/source-gcode/two-manuals/fixtures/verdicts.json",
+        "pointer": "/cases/0"
+      },
+      "function": "src/device/router.ts#createRouter(...).check",
+      "stubs": {
+        "device": {
+          "kind": "verdict",
+          "value": {
+            "check_id": "level_indicator_in_zone",
+            "result": "SHOWN",
+            "reason": "The bubble sits inside the blue zone.",
+            "source": "device",
+            "model": "chrome-prompt-api"
+          }
+        },
+        "cloud": {
+          "kind": "error",
+          "message": "must_not_call: the legacy contract expected no cloud call"
+        }
+      },
+      "args": [
+        {
+          "id": "level_indicator_in_zone",
+          "title": "Recline indicator inside the marked zone",
+          "photo_must_show": "The bubble or ball of the recline indicator sitting inside the colored zone marked on the car seat.",
+          "seat_page": 18,
+          "car_page": null,
+          "safety_tag": false
+        },
+        {
+          "mimeType": "image/jpeg",
+          "base64": "/9j/"
+        },
+        {
+          "cloudConsent": true,
+          "device": {
+            "showHint": true
+          }
+        }
+      ],
+      "expected": {
+        "final": null,
+        "hint": {
+          "check_id": "level_indicator_in_zone",
+          "result": "SHOWN",
+          "reason": "The bubble sits inside the blue zone.",
+          "source": "device",
+          "model": "chrome-prompt-api"
+        },
+        "route": "device",
+        "pending": "cloud_verdict",
+        "heldReason": "cloud_error",
+        "cloudError": "must_not_call: the legacy contract expected no cloud call",
+        "disagreement": false,
+        "handoff": false,
+        "cloudCalls": 1,
+        "deviceCalls": 1,
+        "steps": [
+          {
+            "check_id": "level_indicator_in_zone",
+            "result": "SHOWN",
+            "reason": "The bubble sits inside the blue zone.",
+            "source": "device",
+            "model": "chrome-prompt-api"
+          }
+        ]
+      },
+      "route_c_translation": {
+        "why": "legacy 'device decides, no cloud call' inverted: route (c) asks the cloud anyway; with no cloud answer the check waits",
+        "legacy_expected": {
+          "final": {
+            "check_id": "level_indicator_in_zone",
+            "result": "SHOWN",
+            "reason": "The bubble sits inside the blue zone.",
+            "source": "device",
+            "model": "chrome-prompt-api"
+          },
+          "pending": null,
+          "handoff": false,
+          "cloudCalls": 0
+        }
+      }
+    },
+    {
+      "id": "TM-R02",
+      "name": "NOT_SHOWN means retake, never advance",
+      "source": {
+        "file": "tmp/source-gcode/two-manuals/fixtures/verdicts.json",
+        "pointer": "/cases/2"
+      },
+      "function": "src/device/router.ts#createRouter(...).check",
+      "stubs": {
+        "device": {
+          "kind": "verdict",
+          "value": {
+            "check_id": "tether_hook_on_anchor",
+            "result": "NOT_SHOWN",
+            "reason": "The hook hangs loose; it is not on the anchor.",
+            "source": "device",
+            "model": "chrome-prompt-api"
+          }
+        },
+        "cloud": {
+          "kind": "error",
+          "message": "must_not_call: the legacy contract expected no cloud call"
+        }
+      },
+      "args": [
+        {
+          "id": "tether_hook_on_anchor",
+          "title": "Top tether hook clipped to the tether anchor",
+          "photo_must_show": "The tether hook closed around the vehicle tether anchor behind the seat, not hanging loose and not on a cargo hook.",
+          "seat_page": 44,
+          "car_page": 79,
+          "safety_tag": true
+        },
+        {
+          "mimeType": "image/jpeg",
+          "base64": "/9j/"
+        },
+        {
+          "cloudConsent": true,
+          "device": {
+            "showHint": true
+          }
+        }
+      ],
+      "expected": {
+        "final": null,
+        "hint": {
+          "check_id": "tether_hook_on_anchor",
+          "result": "NOT_SHOWN",
+          "reason": "The hook hangs loose; it is not on the anchor.",
+          "source": "device",
+          "model": "chrome-prompt-api"
+        },
+        "route": "device",
+        "pending": "cloud_verdict",
+        "heldReason": "cloud_error",
+        "cloudError": "must_not_call: the legacy contract expected no cloud call",
+        "disagreement": false,
+        "handoff": false,
+        "cloudCalls": 1,
+        "deviceCalls": 1,
+        "steps": [
+          {
+            "check_id": "tether_hook_on_anchor",
+            "result": "NOT_SHOWN",
+            "reason": "The hook hangs loose; it is not on the anchor.",
+            "source": "device",
+            "model": "chrome-prompt-api"
+          }
+        ]
+      },
+      "route_c_translation": {
+        "why": "legacy 'device decides, no cloud call' inverted: route (c) asks the cloud anyway; with no cloud answer the check waits",
+        "legacy_expected": {
+          "final": {
+            "check_id": "tether_hook_on_anchor",
+            "result": "NOT_SHOWN",
+            "reason": "The hook hangs loose; it is not on the anchor.",
+            "source": "device",
+            "model": "chrome-prompt-api"
+          },
+          "pending": null,
+          "handoff": false,
+          "cloudCalls": 0
+        }
+      }
+    },
+    {
+      "id": "TM-R03",
+      "name": "UNSURE goes to the cloud or to a technician",
+      "source": {
+        "file": "tmp/source-gcode/two-manuals/fixtures/verdicts.json",
+        "pointer": "/cases/3"
+      },
+      "function": "src/device/router.ts#createRouter(...).check",
+      "stubs": {
+        "device": {
+          "kind": "verdict",
+          "value": {
+            "check_id": "level_indicator_in_zone",
+            "result": "UNSURE",
+            "reason": "The indicator is in shadow.",
+            "source": "device",
+            "model": "chrome-prompt-api"
+          }
+        },
+        "cloud": {
+          "kind": "error",
+          "message": "GFIX synthetic cloud failure"
+        }
+      },
+      "args": [
+        {
+          "id": "level_indicator_in_zone",
+          "title": "Recline indicator inside the marked zone",
+          "photo_must_show": "The bubble or ball of the recline indicator sitting inside the colored zone marked on the car seat.",
+          "seat_page": 18,
+          "car_page": null,
+          "safety_tag": false
+        },
+        {
+          "mimeType": "image/jpeg",
+          "base64": "/9j/"
+        },
+        {
+          "cloudConsent": true,
+          "device": {
+            "showHint": true
+          }
+        }
+      ],
+      "expected": {
+        "final": null,
+        "hint": {
+          "check_id": "level_indicator_in_zone",
+          "result": "UNSURE",
+          "reason": "The indicator is in shadow.",
+          "source": "device",
+          "model": "chrome-prompt-api"
+        },
+        "route": "device",
+        "pending": "cloud_verdict",
+        "heldReason": "cloud_error",
+        "cloudError": "GFIX synthetic cloud failure",
+        "disagreement": false,
+        "handoff": false,
+        "cloudCalls": 1,
+        "deviceCalls": 1,
+        "steps": [
+          {
+            "check_id": "level_indicator_in_zone",
+            "result": "UNSURE",
+            "reason": "The indicator is in shadow.",
+            "source": "device",
+            "model": "chrome-prompt-api"
+          }
+        ]
+      },
+      "route_c_translation": {
+        "why": "cloud failure: the check waits for the cloud instead of keeping the device UNSURE as the verdict",
+        "legacy_expected": {
+          "final": {
+            "check_id": "level_indicator_in_zone",
+            "result": "UNSURE",
+            "reason": "The indicator is in shadow.",
+            "source": "device",
+            "model": "chrome-prompt-api"
+          },
+          "pending": null,
+          "handoff": true,
+          "cloudCalls": 1
+        }
+      }
+    },
+    {
+      "id": "TM-R04",
+      "name": "a safety-tagged check does not pass on the device verdict alone",
+      "source": {
+        "file": "tmp/source-gcode/two-manuals/fixtures/verdicts.json",
+        "pointer": "/cases/4"
+      },
+      "function": "src/device/router.ts#createRouter(...).check",
+      "stubs": {
+        "device": {
+          "kind": "verdict",
+          "value": {
+            "check_id": "tether_hook_on_anchor",
+            "result": "SHOWN",
+            "reason": "The hook is closed on the anchor bar.",
+            "source": "device",
+            "model": "chrome-prompt-api"
+          }
+        },
+        "cloud": {
+          "kind": "must_not_call"
+        }
+      },
+      "args": [
+        {
+          "id": "tether_hook_on_anchor",
+          "title": "Top tether hook clipped to the tether anchor",
+          "photo_must_show": "The tether hook closed around the vehicle tether anchor behind the seat, not hanging loose and not on a cargo hook.",
+          "seat_page": 44,
+          "car_page": 79,
+          "safety_tag": true
+        },
+        {
+          "mimeType": "image/jpeg",
+          "base64": "/9j/"
+        },
+        {
+          "cloudConsent": false,
+          "device": {
+            "showHint": true
+          }
+        }
+      ],
+      "expected": {
+        "final": null,
+        "hint": {
+          "check_id": "tether_hook_on_anchor",
+          "result": "SHOWN",
+          "reason": "The hook is closed on the anchor bar.",
+          "source": "device",
+          "model": "chrome-prompt-api"
+        },
+        "route": "device",
+        "pending": "cloud_verdict",
+        "heldReason": "no_consent",
+        "cloudError": null,
+        "disagreement": false,
+        "handoff": false,
+        "cloudCalls": 0,
+        "deviceCalls": 1,
+        "steps": [
+          {
+            "check_id": "tether_hook_on_anchor",
+            "result": "SHOWN",
+            "reason": "The hook is closed on the anchor bar.",
+            "source": "device",
+            "model": "chrome-prompt-api"
+          }
+        ]
+      },
+      "route_c_translation": {
+        "why": "no consent: no verdict, the photo is not sent; the device hint is shown",
+        "legacy_expected": {
+          "final": {
+            "check_id": "tether_hook_on_anchor",
+            "result": "UNSURE",
+            "reason": "Waiting for a cloud second look before this check counts.",
+            "source": "device",
+            "model": "chrome-prompt-api"
+          },
+          "pending": "second_look",
+          "handoff": false,
+          "cloudCalls": 0
+        }
+      }
+    },
+    {
+      "id": "TM-R05",
+      "name": "a safety-tagged check passes once the cloud also says SHOWN",
+      "source": {
+        "file": "tmp/source-gcode/two-manuals/fixtures/verdicts.json",
+        "pointer": "/cases/5"
+      },
+      "function": "src/device/router.ts#createRouter(...).check",
+      "stubs": {
+        "device": {
+          "kind": "verdict",
+          "value": {
+            "check_id": "tether_hook_on_anchor",
+            "result": "SHOWN",
+            "reason": "The hook is closed on the anchor bar.",
+            "source": "device",
+            "model": "chrome-prompt-api"
+          }
+        },
+        "cloud": {
+          "kind": "verdict",
+          "value": {
+            "check_id": "tether_hook_on_anchor",
+            "result": "SHOWN",
+            "reason": "Hook is latched on the tether anchor.",
+            "source": "cloud",
+            "model": "gemini-3.5-flash-lite"
+          }
+        }
+      },
+      "args": [
+        {
+          "id": "tether_hook_on_anchor",
+          "title": "Top tether hook clipped to the tether anchor",
+          "photo_must_show": "The tether hook closed around the vehicle tether anchor behind the seat, not hanging loose and not on a cargo hook.",
+          "seat_page": 44,
+          "car_page": 79,
+          "safety_tag": true
+        },
+        {
+          "mimeType": "image/jpeg",
+          "base64": "/9j/"
+        },
+        {
+          "cloudConsent": true,
+          "device": {
+            "showHint": true
+          }
+        }
+      ],
+      "expected": {
+        "final": {
+          "check_id": "tether_hook_on_anchor",
+          "result": "SHOWN",
+          "reason": "Hook is latched on the tether anchor.",
+          "source": "cloud",
+          "model": "gemini-3.5-flash-lite"
+        },
+        "hint": {
+          "check_id": "tether_hook_on_anchor",
+          "result": "SHOWN",
+          "reason": "The hook is closed on the anchor bar.",
+          "source": "device",
+          "model": "chrome-prompt-api"
+        },
+        "route": "device+cloud",
+        "pending": null,
+        "heldReason": null,
+        "cloudError": null,
+        "disagreement": false,
+        "handoff": false,
+        "cloudCalls": 1,
+        "deviceCalls": 1,
+        "steps": [
+          {
+            "check_id": "tether_hook_on_anchor",
+            "result": "SHOWN",
+            "reason": "The hook is closed on the anchor bar.",
+            "source": "device",
+            "model": "chrome-prompt-api"
+          },
+          {
+            "check_id": "tether_hook_on_anchor",
+            "result": "SHOWN",
+            "reason": "Hook is latched on the tether anchor.",
+            "source": "cloud",
+            "model": "gemini-3.5-flash-lite"
+          }
+        ]
+      },
+      "route_c_translation": {
+        "why": "the cloud answer is the verdict",
+        "legacy_expected": {
+          "final": {
+            "check_id": "tether_hook_on_anchor",
+            "result": "SHOWN",
+            "reason": "Hook is latched on the tether anchor.",
+            "source": "cloud",
+            "model": "gemini-3.5-flash-lite"
+          },
+          "pending": null,
+          "handoff": false,
+          "cloudCalls": 1
+        }
+      }
+    },
+    {
+      "id": "TM-R06",
+      "name": "device and cloud disagree, so the result becomes UNSURE",
+      "source": {
+        "file": "tmp/source-gcode/two-manuals/fixtures/verdicts.json",
+        "pointer": "/cases/6"
+      },
+      "function": "src/device/router.ts#createRouter(...).check",
+      "stubs": {
+        "device": {
+          "kind": "verdict",
+          "value": {
+            "check_id": "tether_hook_on_anchor",
+            "result": "SHOWN",
+            "reason": "A top tether anchor is visible.",
+            "source": "device",
+            "model": "chrome-prompt-api"
+          }
+        },
+        "cloud": {
+          "kind": "verdict",
+          "value": {
+            "check_id": "tether_hook_on_anchor",
+            "result": "NOT_SHOWN",
+            "reason": "Only the anchor label is visible, not the hook.",
+            "source": "cloud",
+            "model": "gemini-3.5-flash-lite"
+          }
+        }
+      },
+      "args": [
+        {
+          "id": "tether_hook_on_anchor",
+          "title": "Top tether hook clipped to the tether anchor",
+          "photo_must_show": "The tether hook closed around the vehicle tether anchor behind the seat, not hanging loose and not on a cargo hook.",
+          "seat_page": 44,
+          "car_page": 79,
+          "safety_tag": true
+        },
+        {
+          "mimeType": "image/jpeg",
+          "base64": "/9j/"
+        },
+        {
+          "cloudConsent": true,
+          "device": {
+            "showHint": true
+          }
+        }
+      ],
+      "expected": {
+        "final": {
+          "check_id": "tether_hook_on_anchor",
+          "result": "NOT_SHOWN",
+          "reason": "Only the anchor label is visible, not the hook.",
+          "source": "cloud",
+          "model": "gemini-3.5-flash-lite"
+        },
+        "hint": {
+          "check_id": "tether_hook_on_anchor",
+          "result": "SHOWN",
+          "reason": "A top tether anchor is visible.",
+          "source": "device",
+          "model": "chrome-prompt-api"
+        },
+        "route": "device+cloud",
+        "pending": null,
+        "heldReason": null,
+        "cloudError": null,
+        "disagreement": true,
+        "handoff": false,
+        "cloudCalls": 1,
+        "deviceCalls": 1,
+        "steps": [
+          {
+            "check_id": "tether_hook_on_anchor",
+            "result": "SHOWN",
+            "reason": "A top tether anchor is visible.",
+            "source": "device",
+            "model": "chrome-prompt-api"
+          },
+          {
+            "check_id": "tether_hook_on_anchor",
+            "result": "NOT_SHOWN",
+            "reason": "Only the anchor label is visible, not the hook.",
+            "source": "cloud",
+            "model": "gemini-3.5-flash-lite"
+          }
+        ]
+      },
+      "route_c_translation": {
+        "why": "the cloud answer is the verdict; hint and cloud disagree, the cloud counts (legacy: UNSURE + technician)",
+        "legacy_expected": {
+          "final": {
+            "check_id": "tether_hook_on_anchor",
+            "result": "UNSURE",
+            "reason": "The phone and the cloud read this photo differently.",
+            "source": "cloud",
+            "model": "gemini-3.5-flash-lite"
+          },
+          "pending": null,
+          "handoff": true,
+          "cloudCalls": 1
+        }
+      }
+    },
+    {
+      "id": "TM-R07",
+      "name": "the cloud says NOT_SHOWN where the device said SHOWN, so the two disagree",
+      "source": {
+        "file": "tmp/source-gcode/two-manuals/fixtures/verdicts.json",
+        "pointer": "/cases/7"
+      },
+      "function": "src/device/router.ts#createRouter(...).check",
+      "stubs": {
+        "device": {
+          "kind": "verdict",
+          "value": {
+            "check_id": "tether_hook_on_anchor",
+            "result": "SHOWN",
+            "reason": "Something metal is behind the seat.",
+            "source": "device",
+            "model": "chrome-prompt-api"
+          }
+        },
+        "cloud": {
+          "kind": "verdict",
+          "value": {
+            "check_id": "tether_hook_on_anchor",
+            "result": "NOT_SHOWN",
+            "reason": "The hook is on a cargo hook, not the tether anchor.",
+            "source": "cloud",
+            "model": "gemini-3.5-flash-lite"
+          }
+        }
+      },
+      "args": [
+        {
+          "id": "tether_hook_on_anchor",
+          "title": "Top tether hook clipped to the tether anchor",
+          "photo_must_show": "The tether hook closed around the vehicle tether anchor behind the seat, not hanging loose and not on a cargo hook.",
+          "seat_page": 44,
+          "car_page": 79,
+          "safety_tag": true
+        },
+        {
+          "mimeType": "image/jpeg",
+          "base64": "/9j/"
+        },
+        {
+          "cloudConsent": true,
+          "device": {
+            "showHint": true
+          }
+        }
+      ],
+      "expected": {
+        "final": {
+          "check_id": "tether_hook_on_anchor",
+          "result": "NOT_SHOWN",
+          "reason": "The hook is on a cargo hook, not the tether anchor.",
+          "source": "cloud",
+          "model": "gemini-3.5-flash-lite"
+        },
+        "hint": {
+          "check_id": "tether_hook_on_anchor",
+          "result": "SHOWN",
+          "reason": "Something metal is behind the seat.",
+          "source": "device",
+          "model": "chrome-prompt-api"
+        },
+        "route": "device+cloud",
+        "pending": null,
+        "heldReason": null,
+        "cloudError": null,
+        "disagreement": true,
+        "handoff": false,
+        "cloudCalls": 1,
+        "deviceCalls": 1,
+        "steps": [
+          {
+            "check_id": "tether_hook_on_anchor",
+            "result": "SHOWN",
+            "reason": "Something metal is behind the seat.",
+            "source": "device",
+            "model": "chrome-prompt-api"
+          },
+          {
+            "check_id": "tether_hook_on_anchor",
+            "result": "NOT_SHOWN",
+            "reason": "The hook is on a cargo hook, not the tether anchor.",
+            "source": "cloud",
+            "model": "gemini-3.5-flash-lite"
+          }
+        ]
+      },
+      "route_c_translation": {
+        "why": "the cloud answer is the verdict; hint and cloud disagree, the cloud counts (legacy: UNSURE + technician)",
+        "legacy_expected": {
+          "final": {
+            "check_id": "tether_hook_on_anchor",
+            "result": "UNSURE",
+            "reason": "The phone and the cloud read this photo differently.",
+            "source": "cloud",
+            "model": "gemini-3.5-flash-lite"
+          },
+          "pending": null,
+          "handoff": true,
+          "cloudCalls": 1
+        }
+      }
+    }
+  ]
+}

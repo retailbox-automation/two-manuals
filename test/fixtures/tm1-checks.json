@@ -1,0 +1,61 @@
+{
+  "about": "Check texts and prompt templates of the TM-L1 measurement (lane CT2411-TM1, 2026-11-24): data/checks.json, tools/eval_cloud.py (approach C, cloud) and tools/www/eval.html (approaches A and B, device) in docs/core/two-manuals of the hackathon project. Text only, no photos. Placeholders: {check}, {must}, {desc}.",
+  "checks_version": "2026-11-24 CT2411-TM1",
+  "checks": [
+    {
+      "id": "C1_tether_hook_on_anchor",
+      "title": "Top tether hook clipped to the tether anchor",
+      "check": "The car seat's top tether hook is clipped onto the vehicle's top tether anchor (not a cargo hook, not left loose).",
+      "photo_must_show": "The metal top tether hook of the car seat, closed around the vehicle's tether anchor bar or ring (usually marked with an anchor symbol), with the strap leading from the hook toward the car seat.",
+      "safety_tag": true
+    },
+    {
+      "id": "C2_tether_under_headrest",
+      "title": "Tether strap goes under the head restraint",
+      "check": "The top tether strap passes under the vehicle head restraint, between its two posts (as this vehicle's manual requires).",
+      "photo_must_show": "The vehicle head restraint with both posts and the car seat's tether strap going through the gap below the head restraint, between the posts.",
+      "safety_tag": true
+    },
+    {
+      "id": "C3_lower_anchors_attached",
+      "title": "Lower anchor connectors attached",
+      "check": "The car seat's lower anchor connector is attached to the vehicle's lower anchor bar.",
+      "photo_must_show": "A car seat lower anchor connector (hook or rigid clip on a strap or arm) closed around a metal lower anchor bar in the seat crease.",
+      "safety_tag": true
+    },
+    {
+      "id": "C4_strap_flat",
+      "title": "Strap is flat, not twisted",
+      "check": "The tether or lower anchor strap shown is lying flat, not twisted.",
+      "photo_must_show": "A clear view of the car seat's tether or lower anchor strap along its length, showing the webbing lying flat with no twist.",
+      "safety_tag": false
+    },
+    {
+      "id": "C5_recline_ok",
+      "title": "Recline indicator in range",
+      "check": "The car seat's recline indicator (bubble or line) is within the allowed range.",
+      "photo_must_show": "The car seat's recline indicator up close: the bubble or ball inside the marked allowed zone, or the indicator line level with the ground.",
+      "safety_tag": true
+    },
+    {
+      "id": "C6_belt_through_path_buckled",
+      "title": "Vehicle belt through the belt path and buckled",
+      "check": "The vehicle seat belt goes through the car seat's belt path and is buckled.",
+      "photo_must_show": "The vehicle seat belt passing through the car seat's belt path opening, and the belt's latch plate inserted into the buckle.",
+      "safety_tag": true
+    },
+    {
+      "id": "C7_tether_tight",
+      "title": "Tether strap tight",
+      "check": "The top tether strap is pulled tight with no slack.",
+      "photo_must_show": "The full run of the tether strap from the car seat to the anchor, straight and taut with no loops or sag.",
+      "safety_tag": false
+    }
+  ],
+  "prompts": {
+    "device_A": "You verify one step of a child car seat installation from a single photo.\nCheck: \"{check}\"\nAnswer SHOWN only if the photo clearly shows this condition is met. Answer NOT_SHOWN if the photo shows it is not met or the relevant part is not in the photo. Answer UNSURE if the photo is unclear. Give a short reason (max 120 chars).",
+    "device_B1": "Look at this photo of a car seat installation. A correct photo for the check \"{check}\" must show: {must}\nDescribe in at most 60 words only what you actually see of these parts: which of them are visible, where they are, and how they are connected. If a part is not visible, say \"not visible\". Do not guess.",
+    "device_B2": "You verify one step of a child car seat installation from a single photo.\nCheck: \"{check}\"\nA photo that proves the check must show: {must}\nAn observer described the photo: \"{desc}\"\nRules: Answer SHOWN only if every required element is clearly visible AND the condition is clearly met. If any required part is not visible, or the photo shows the condition is not met, answer NOT_SHOWN. If the photo is blurry or you cannot tell, answer UNSURE. Never answer SHOWN from a label, sticker or symbol alone. Reason max 120 chars.",
+    "cloud_C": "You verify one step of a child car seat installation from a single photo.\nCheck: \"{check}\"\nA photo that proves the check must show: {must}\nRules: Answer SHOWN only if every required element is clearly visible AND the condition is clearly met. If any required part is not visible, or the photo shows the condition is not met, answer NOT_SHOWN. If the photo is blurry or you cannot tell, answer UNSURE. Never answer SHOWN from a label, sticker or symbol alone. Reason max 120 chars."
+  }
+}

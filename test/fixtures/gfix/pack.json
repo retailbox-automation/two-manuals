@@ -1,0 +1,65 @@
+{
+  "seat": "demo-seat-2026",
+  "car": "sienna-2026",
+  "car_year": 2026,
+  "seat_edition": "synthetic-1",
+  "car_edition": "synthetic-1",
+  "checks": [
+    {
+      "id": "lower_anchors_latched",
+      "title": "Both lower connectors latched on the seat anchors",
+      "photo_must_show": "Both lower connectors of the car seat clipped onto the two metal anchor bars in the vehicle seat bight, one on each side.",
+      "seat_page": 31,
+      "car_page": 72,
+      "safety_tag": true
+    },
+    {
+      "id": "tether_hook_on_anchor",
+      "title": "Top tether hook clipped to the tether anchor",
+      "photo_must_show": "The tether hook closed around the vehicle tether anchor behind the seat, not hanging loose and not on a cargo hook.",
+      "seat_page": 44,
+      "car_page": 79,
+      "safety_tag": true
+    },
+    {
+      "id": "tether_routed_under_headrest",
+      "title": "Tether strap routed the way the vehicle manual says",
+      "photo_must_show": "The tether strap passing under the head restraint where the vehicle manual calls for a single strap, or through the head restraint posts where it calls for a V-strap.",
+      "seat_page": null,
+      "car_page": 80,
+      "safety_tag": true
+    },
+    {
+      "id": "harness_at_shoulders",
+      "title": "Harness straps come from at or below the shoulders",
+      "photo_must_show": "Both harness straps leaving the shell at the slot level with or just below the child's shoulders, not above them.",
+      "seat_page": 22,
+      "car_page": null,
+      "safety_tag": true
+    },
+    {
+      "id": "chest_clip_at_armpit",
+      "title": "Chest clip level with the armpits",
+      "photo_must_show": "The chest clip closed and sitting at armpit level, not down on the belly.",
+      "seat_page": 24,
+      "car_page": null,
+      "safety_tag": true
+    },
+    {
+      "id": "level_indicator_in_zone",
+      "title": "Recline indicator inside the marked zone",
+      "photo_must_show": "The bubble or ball of the recline indicator sitting inside the colored zone marked on the car seat.",
+      "seat_page": 18,
+      "car_page": null,
+      "safety_tag": false
+    },
+    {
+      "id": "seatbelt_locked",
+      "title": "Vehicle belt locked and the seat does not slide",
+      "photo_must_show": "The vehicle lap and shoulder belt routed through the car seat belt path and locked, with less than an inch of movement at the belt path.",
+      "seat_page": 36,
+      "car_page": 74,
+      "safety_tag": false
+    }
+  ]
+}
