@@ -133,6 +133,13 @@ describe('buildPack', () => {
     expect(text).toMatch(/installation method/i);
   });
 
+  it('skips non-object check items instead of crashing', async () => {
+    const m = new FakeModel().reply({ checks: [null, 'x', 7, ck('a', 44, 79), ck('b', 45, 80), ck('c', null, 70), ck('d', 44, null), ck('e', 46, 66)] });
+    const out = await buildPack(req, m, limits);
+    expect(out.pack.checks).toHaveLength(5);
+    expect(out.dropped.filter((d) => d.why === 'not an object')).toHaveLength(3);
+  });
+
   it('clips over-long titles and photo descriptions instead of failing', async () => {
     const long = { ...ck('a', 44, 79), title: 'T'.repeat(300), photo_must_show: 'P'.repeat(900) };
     const m = new FakeModel().reply({ checks: [long, ck('b', 45, 80), ck('c', null, 70), ck('d', 44, null), ck('e', 46, 66)] });

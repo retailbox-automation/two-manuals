@@ -170,7 +170,12 @@ export async function buildPack(req: PackRequest, model: PromptModel, limits: Pa
   const dropped: PackBuildResult['dropped'] = [];
   const seen = new Set<string>();
   const checks: Check[] = [];
-  rawChecks.forEach((rc: Record<string, unknown>, i) => {
+  rawChecks.forEach((item: unknown, i) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      dropped.push({ id: `item-${i + 1}`, why: 'not an object' });
+      return;
+    }
+    const rc = item as Record<string, unknown>;
     let id = slug(rc.id, `check-${i + 1}`);
     while (seen.has(id)) id = `${id}-${i + 1}`;
     let seat_page = rc.seat_page ?? null;
@@ -208,6 +213,11 @@ export async function buildPack(req: PackRequest, model: PromptModel, limits: Pa
       `only ${checks.length} checks cite pages inside the given sections (need ${limits.minChecks})`,
     );
   }
-  const pack = parsePack({ seat: req.seat, car: req.car, checks: checks.slice(0, max) });
+  let pack: Pack;
+  try {
+    pack = parsePack({ seat: req.seat, car: req.car, checks: checks.slice(0, max) });
+  } catch (e) {
+    throw new PackError('bad_output', e instanceof Error ? e.message : String(e));
+  }
   return { pack, model: reply.model, dropped };
 }

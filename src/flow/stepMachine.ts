@@ -38,7 +38,8 @@ export interface FlowState {
 
 export type FlowEvent =
   | { type: 'photo_taken'; checkId: string }
-  | { type: 'result'; checkId: string; result: RouteResult }
+  /** `attempt` is the step's attempt number when the photo was taken; older answers are dropped. */
+  | { type: 'result'; checkId: string; attempt: number; result: RouteResult }
   | { type: 'error'; checkId: string; code: string }
   | { type: 'next' }
   | { type: 'send_to_technician' };
@@ -89,7 +90,7 @@ export function reduce(s: FlowState, e: FlowEvent): FlowState {
 
     case 'result':
       if (e.checkId !== step.checkId || e.result.final.check_id !== step.checkId) return s;
-      if (!RESULT_OK.includes(step.status)) return s;
+      if (e.attempt !== step.attempts || !RESULT_OK.includes(step.status)) return s;
       return withStep(s, { status: statusFor(e.result), last: e.result });
 
     case 'error':

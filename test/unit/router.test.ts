@@ -172,10 +172,41 @@ describe('router', () => {
   it('secondLook later confirms a held safety check', async () => {
     const { router } = setup({ device: dv(safety, 'SHOWN'), cloud: { result: 'SHOWN', reason: 'Hook on anchor.' } });
     const held = await router.check(safety, photo, { cloudConsent: false });
-    const r = await router.secondLook(safety, photo, held);
+    const r = await router.secondLook(safety, photo, held, { cloudConsent: true });
     expect(r.final.result).toBe('SHOWN');
     expect(r.pending).toBeNull();
     expect(r.steps.map((s) => s.source)).toEqual(['device', 'cloud']);
+  });
+
+  it('secondLook without consent does not send the photo', async () => {
+    const { router, cloudModel } = setup({ device: dv(safety, 'SHOWN'), cloud: { result: 'SHOWN', reason: 'x' } });
+    const held = await router.check(safety, photo, { cloudConsent: false });
+    const r = await router.secondLook(safety, photo, held, { cloudConsent: false });
+    expect(r).toBe(held);
+    expect(cloudModel.calls).toHaveLength(0);
+  });
+
+  it('secondLook refuses a different check or a different photo', async () => {
+    const { router, cloudModel } = setup({ device: dv(safety, 'SHOWN'), cloud: { result: 'SHOWN', reason: 'x' } });
+    const held = await router.check(safety, photo, { cloudConsent: false });
+    expect(await router.secondLook(plain, photo, held, { cloudConsent: true })).toBe(held);
+    expect(await router.secondLook(safety, { mimeType: 'image/jpeg', base64: 'OTHER' }, held, { cloudConsent: true })).toBe(held);
+    expect(cloudModel.calls).toHaveLength(0);
+  });
+
+  it('records why a step is held', async () => {
+    const a = await setup({ device: dv(safety, 'SHOWN') }).router.check(safety, photo, { cloudConsent: false });
+    expect(a.heldReason).toBe('no_consent');
+    const b = await setup({ device: dv(safety, 'SHOWN'), cloud: new Error('offline') }).router.check(safety, photo, { cloudConsent: true });
+    expect(b.heldReason).toBe('cloud_error');
+  });
+
+  it('no on-device model + cloud failure → UNSURE with technician, not a raw error', async () => {
+    const { router } = setup({ device: new DeviceModelError('no_api', 'x'), cloud: new Error('429 quota') });
+    const r = await router.check(plain, photo, { cloudConsent: true });
+    expect(r.final.result).toBe('UNSURE');
+    expect(r.handoff).toBe(true);
+    expect(r.cloudError).toContain('429');
   });
 
   it('every final reason fits the UI limit', async () => {

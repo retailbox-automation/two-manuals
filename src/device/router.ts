@@ -26,11 +26,15 @@ export interface RouteOptions {
 
 export interface RouteResult {
   final: Verdict;
+  /** Fingerprint of the photo these verdicts are about (a second look must use the same photo). */
+  photoKey: string;
   /** Every model verdict in order (device first). */
   steps: Verdict[];
   route: 'device' | 'device+cloud' | 'cloud';
   /** A safety check the device saw as SHOWN that still waits for its cloud second look. */
   pending: 'second_look' | null;
+  /** Why the step is held: the user did not agree to the cloud, or the cloud call failed. */
+  heldReason?: 'no_consent' | 'cloud_error';
   /** Device and cloud read the photo differently. */
   disagreement: boolean;
   /** Suggest sending this check to a certified technician. */
@@ -45,17 +49,32 @@ function errText(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
+/** Cheap photo fingerprint (length + FNV-1a over the base64 text); not a security hash. */
+export function photoKey(photo: PhotoInput): string {
+  let h = 0x811c9dc5;
+  const s = photo.base64;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return `${photo.mimeType}:${s.length}:${h.toString(16)}`;
+}
+
 export interface Router {
   check(check: Check, photo: PhotoInput, opts: RouteOptions): Promise<RouteResult>;
-  /** Runs the held cloud second look for a safety check (call when online and consented). */
-  secondLook(check: Check, photo: PhotoInput, held: RouteResult): Promise<RouteResult>;
+  /**
+   * Runs the held cloud second look for a safety check. Returns `held` unchanged when the user
+   * has not agreed, or when the check or the photo is not the one the device looked at.
+   */
+  secondLook(check: Check, photo: PhotoInput, held: RouteResult, opts: RouteOptions): Promise<RouteResult>;
 }
 
 export function createRouter(deps: { device: DeviceVerdictSource; cloud: CloudChecker; config: AppConfig }): Router {
   const { device, cloud, config } = deps;
 
-  const result = (final: Verdict, steps: Verdict[], over: Partial<RouteResult> = {}): RouteResult => ({
+  const result = (key: string, final: Verdict, steps: Verdict[], over: Partial<RouteResult> = {}): RouteResult => ({
     final,
+    photoKey: key,
     steps,
     route: steps.some((s) => s.source === 'device') ? (steps.length > 1 ? 'device+cloud' : 'device') : 'cloud',
     pending: null,
@@ -64,22 +83,26 @@ export function createRouter(deps: { device: DeviceVerdictSource; cloud: CloudCh
     ...over,
   });
 
-  const held = (dev: Verdict, cloudError?: string): RouteResult =>
+  const held = (key: string, dev: Verdict, cloudError?: string): RouteResult =>
     result(
+      key,
       { ...dev, result: 'UNSURE', reason: 'Waiting for a cloud second look before this check counts.' },
       [dev],
-      { pending: 'second_look', ...(cloudError ? { cloudError } : {}) },
+      cloudError
+        ? { pending: 'second_look', heldReason: 'cloud_error', cloudError }
+        : { pending: 'second_look', heldReason: 'no_consent' },
     );
 
-  async function confirmSafety(check: Check, photo: PhotoInput, dev: Verdict): Promise<RouteResult> {
+  async function confirmSafety(key: string, check: Check, photo: PhotoInput, dev: Verdict): Promise<RouteResult> {
     let cv: Verdict;
     try {
       cv = await cloud.check(check, photo);
     } catch (e) {
-      return held(dev, errText(e));
+      return held(key, dev, errText(e));
     }
-    if (cv.result === 'SHOWN') return result(cv, [dev, cv]);
+    if (cv.result === 'SHOWN') return result(key, cv, [dev, cv]);
     return result(
+      key,
       { ...cv, result: 'UNSURE', reason: 'The phone and the cloud read this photo differently.' },
       [dev, cv],
       { disagreement: true, handoff: true },
@@ -88,13 +111,25 @@ export function createRouter(deps: { device: DeviceVerdictSource; cloud: CloudCh
 
   return {
     async check(check, photo, opts) {
+      const key = photoKey(photo);
       let dev: Verdict;
       try {
         dev = await device.check(check, photo);
       } catch (e) {
         if (e instanceof DeviceModelError && NO_DEVICE_MODEL.has(e.code) && opts.cloudConsent) {
-          const cv = await cloud.check(check, photo);
-          return result(cv, [cv], { handoff: cv.result === 'UNSURE' });
+          try {
+            const cv = await cloud.check(check, photo);
+            return result(key, cv, [cv], { handoff: cv.result === 'UNSURE' });
+          } catch (ce) {
+            const failed: Verdict = {
+              check_id: check.id,
+              result: 'UNSURE',
+              reason: 'No on-device model, and the cloud check failed.',
+              source: 'cloud',
+              model: config.cloudCheckModel,
+            };
+            return result(key, failed, [], { route: 'cloud', handoff: true, cloudError: errText(ce) });
+          }
         }
         if (e instanceof DeviceModelError && DEVICE_FAILURE_AS_UNSURE.has(e.code)) {
           dev = {
@@ -109,29 +144,30 @@ export function createRouter(deps: { device: DeviceVerdictSource; cloud: CloudCh
         }
       }
 
-      if (dev.result === 'NOT_SHOWN') return result(dev, [dev]);
+      if (dev.result === 'NOT_SHOWN') return result(key, dev, [dev]);
 
       if (dev.result === 'UNSURE') {
-        if (!config.unsureToCloud || !opts.cloudConsent) return result(dev, [dev], { handoff: true });
+        if (!config.unsureToCloud || !opts.cloudConsent) return result(key, dev, [dev], { handoff: true });
         try {
           const cv = await cloud.check(check, photo);
-          return result(cv, [dev, cv], { handoff: cv.result === 'UNSURE' });
+          return result(key, cv, [dev, cv], { handoff: cv.result === 'UNSURE' });
         } catch (e) {
-          return result(dev, [dev], { handoff: true, cloudError: errText(e) });
+          return result(key, dev, [dev], { handoff: true, cloudError: errText(e) });
         }
       }
 
       // device SHOWN
       const needsSecondLook = (check.safety_tag && config.safetySecondLook) || config.secondLookAllShown;
-      if (!needsSecondLook) return result(dev, [dev]);
-      if (!opts.cloudConsent) return held(dev);
-      return confirmSafety(check, photo, dev);
+      if (!needsSecondLook) return result(key, dev, [dev]);
+      if (!opts.cloudConsent) return held(key, dev);
+      return confirmSafety(key, check, photo, dev);
     },
 
-    async secondLook(check, photo, prev) {
+    async secondLook(check, photo, prev, opts) {
       const dev = prev.steps[0];
-      if (prev.pending !== 'second_look' || !dev) return prev;
-      return confirmSafety(check, photo, dev);
+      if (prev.pending !== 'second_look' || !dev || !opts.cloudConsent) return prev;
+      if (dev.check_id !== check.id || photoKey(photo) !== prev.photoKey) return prev;
+      return confirmSafety(prev.photoKey, check, photo, dev);
     },
   };
 }

@@ -25,6 +25,7 @@ const verdict = (check_id: string, result: Verdict['result'], source: Verdict['s
 });
 const routed = (check_id: string, result: Verdict['result'], over: Partial<RouteResult> = {}): RouteResult => ({
   final: verdict(check_id, result),
+  photoKey: 'image/jpeg:4:abc',
   steps: [verdict(check_id, result)],
   route: 'device',
   pending: null,
@@ -35,7 +36,8 @@ const routed = (check_id: string, result: Verdict['result'], over: Partial<Route
 
 function photoAndResult(s: FlowState, result: Verdict['result'], over: Partial<RouteResult> = {}): FlowState {
   const id = current(s)!.checkId;
-  return reduce(reduce(s, { type: 'photo_taken', checkId: id }), { type: 'result', checkId: id, result: routed(id, result, over) });
+  const taken = reduce(s, { type: 'photo_taken', checkId: id });
+  return reduce(taken, { type: 'result', checkId: id, attempt: current(taken)!.attempts, result: routed(id, result, over) });
 }
 
 describe('step machine', () => {
@@ -95,20 +97,31 @@ describe('step machine', () => {
     let s = reduce(photoAndResult(createFlow(pack), 'SHOWN'), { type: 'next' });
     s = reduce(s, { type: 'photo_taken', checkId: 'b' });
     const before = s;
-    s = reduce(s, { type: 'result', checkId: 'a', result: routed('a', 'NOT_SHOWN') });
+    s = reduce(s, { type: 'result', checkId: 'a', attempt: 1, result: routed('a', 'NOT_SHOWN') });
     expect(s).toBe(before);
   });
 
   it('a result whose verdict names another check than the event is ignored', () => {
     let s = reduce(createFlow(pack), { type: 'photo_taken', checkId: 'a' });
     const before = s;
-    s = reduce(s, { type: 'result', checkId: 'a', result: routed('b', 'SHOWN') });
+    s = reduce(s, { type: 'result', checkId: 'a', attempt: 1, result: routed('b', 'SHOWN') });
     expect(s).toBe(before);
   });
 
   it('a result without a photo first is ignored', () => {
     const s0 = createFlow(pack);
-    expect(reduce(s0, { type: 'result', checkId: 'a', result: routed('a', 'SHOWN') })).toBe(s0);
+    expect(reduce(s0, { type: 'result', checkId: 'a', attempt: 0, result: routed('a', 'SHOWN') })).toBe(s0);
+  });
+
+  it('a late result from an earlier photo cannot open the lock after a retake', async () => {
+    // photo 1 is held for a second look; the parent retakes (photo 2); photo 1's late SHOWN arrives
+    let s = photoAndResult(createFlow(pack), 'UNSURE', { pending: 'second_look', handoff: false });
+    s = reduce(s, { type: 'photo_taken', checkId: 'a' }); // attempt 2
+    const late = reduce(s, { type: 'result', checkId: 'a', attempt: 1, result: routed('a', 'SHOWN') });
+    expect(late).toBe(s);
+    expect(canAdvance(late)).toBe(false);
+    const fresh = reduce(s, { type: 'result', checkId: 'a', attempt: 2, result: routed('a', 'NOT_SHOWN') });
+    expect(current(fresh)!.status).toBe('retake');
   });
 
   it('a device error returns the step to the photo state with a notice', () => {
@@ -135,7 +148,7 @@ describe('step machine', () => {
 
   it('a held safety check opens once the second look confirms it', () => {
     let s = photoAndResult(createFlow(pack), 'UNSURE', { pending: 'second_look', handoff: false });
-    s = reduce(s, { type: 'result', checkId: 'a', result: routed('a', 'SHOWN', { route: 'device+cloud' }) });
+    s = reduce(s, { type: 'result', checkId: 'a', attempt: 1, result: routed('a', 'SHOWN', { route: 'device+cloud' }) });
     expect(canAdvance(s)).toBe(true);
   });
 });
