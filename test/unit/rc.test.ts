@@ -11,6 +11,7 @@ describe('readAppConfig', () => {
     expect(c.deviceApproach).toBe(RC_DEFAULTS.device_approach);
     expect(c.unsureToCloud).toBe(true);
     expect(c.safetySecondLook).toBe(true);
+    expect(c.secondLookAllShown).toBe(false);
     expect(c.packMinChecks).toBe(5);
     expect(c.packMaxChecks).toBe(7);
   });

@@ -4,7 +4,7 @@
  *
  *   device NOT_SHOWN               → retake (no cloud: a false "not shown" only costs a photo)
  *   device UNSURE                  → cloud second look if unsure_to_cloud and consent, else technician
- *   device SHOWN, plain check      → passes
+ *   device SHOWN, plain check      → passes (or the safety path below if second_look_all_shown)
  *   device SHOWN, safety_tag check → cloud second look if safety_second_look; both SHOWN → passes,
  *                                    cloud disagrees → UNSURE + technician, no consent / cloud
  *                                    unreachable → held ("pending second look"), not passed
@@ -122,7 +122,8 @@ export function createRouter(deps: { device: DeviceVerdictSource; cloud: CloudCh
       }
 
       // device SHOWN
-      if (!check.safety_tag || !config.safetySecondLook) return result(dev, [dev]);
+      const needsSecondLook = (check.safety_tag && config.safetySecondLook) || config.secondLookAllShown;
+      if (!needsSecondLook) return result(dev, [dev]);
       if (!opts.cloudConsent) return held(dev);
       return confirmSafety(check, photo, dev);
     },

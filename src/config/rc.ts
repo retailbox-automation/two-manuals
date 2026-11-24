@@ -16,6 +16,8 @@ export const RC_DEFAULTS = {
   unsure_to_cloud: 'true',
   /** Checks with safety_tag need a cloud second look before they pass. */
   safety_second_look: 'true',
+  /** Every device SHOWN gets a cloud second look (TM-L1 route P3). Off by default; set from the measurement. */
+  second_look_all_shown: 'false',
   device_timeout_ms: '60000',
   cloud_timeout_ms: '60000',
   pack_min_checks: '5',
@@ -33,6 +35,7 @@ export interface AppConfig {
   deviceApproach: DeviceApproach;
   unsureToCloud: boolean;
   safetySecondLook: boolean;
+  secondLookAllShown: boolean;
   deviceTimeoutMs: number;
   cloudTimeoutMs: number;
   packMinChecks: number;
@@ -73,6 +76,7 @@ export function readAppConfig(get: RcGetter): AppConfig {
     deviceApproach: approach === 'A' || approach === 'B' ? approach : (RC_DEFAULTS.device_approach as DeviceApproach),
     unsureToCloud: bool(get, 'unsure_to_cloud'),
     safetySecondLook: bool(get, 'safety_second_look'),
+    secondLookAllShown: bool(get, 'second_look_all_shown'),
     deviceTimeoutMs: int(get, 'device_timeout_ms', 1000, 600_000),
     cloudTimeoutMs: int(get, 'cloud_timeout_ms', 1000, 600_000),
     packMinChecks,

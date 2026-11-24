@@ -120,6 +120,14 @@ describe('router', () => {
     expect(r.route).toBe('device');
   });
 
+  it('second_look_all_shown=true also sends a plain SHOWN to the cloud (route P3 of TM-L1)', async () => {
+    const { router, cloudModel } = setup({ device: dv(plain, 'SHOWN'), cloud: { result: 'NOT_SHOWN', reason: 'twisted' }, rc: { second_look_all_shown: 'true' } });
+    const r = await router.check(plain, photo, { cloudConsent: true });
+    expect(cloudModel.calls).toHaveLength(1);
+    expect(r.final.result).toBe('UNSURE');
+    expect(r.disagreement).toBe(true);
+  });
+
   it('safety check: cloud error (offline, quota, App Check) holds the step for a second look', async () => {
     const { router } = setup({ device: dv(safety, 'SHOWN'), cloud: new Error('429 quota') });
     const r = await router.check(safety, photo, { cloudConsent: true });
