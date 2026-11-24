@@ -5,7 +5,10 @@ import type { Pack, Verdict } from '../../src/schema';
 
 const pack: Pack = {
   seat: 'demo-seat',
-  car: 'sienna-2026',
+  car: 'sienna',
+  car_year: 2026,
+  seat_edition: 'rev-2024-03',
+  car_edition: 'om08082u',
   checks: ['a', 'b', 'c'].map((id, i) => ({
     id,
     title: `Check ${id}`,

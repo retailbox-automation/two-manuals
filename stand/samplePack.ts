@@ -6,6 +6,9 @@ import type { Pack } from '../src/schema';
 export const SAMPLE_PACK: Pack = {
   seat: 'sample-seat',
   car: 'sample-car',
+  car_year: 2026,
+  seat_edition: 'sample-1',
+  car_edition: 'sample-1',
   checks: [
     {
       id: 'c1_tether_hook_on_anchor',

@@ -6,7 +6,7 @@
  * Measured by TM-L1 on 24.11.2026: a 776-page owner's manual in one request timed out (503),
  * the 20-page "Child safety" section answered correctly in 4.6 s.
  */
-import { PACK_MAX_CHECKS, parsePack, type Check, type Pack } from '../schema';
+import { CAR_YEAR_MAX, CAR_YEAR_MIN, EditionSchema, PACK_MAX_CHECKS, parsePack, type Check, type Pack } from '../schema';
 import type { PromptModel, PromptPart } from '../ai/types';
 
 export type ManualKind = 'seat' | 'car';
@@ -30,11 +30,40 @@ export interface ChildFacts {
   seatPosition?: string;
 }
 
+export interface ManualEditions {
+  /** Seat manual edition (document number or revision), any case; stored as a slug. */
+  seat: string;
+  /** Vehicle owner's manual edition, e.g. the publisher's document number. */
+  car: string;
+}
+
 export interface PackRequest {
   seat: string;
   car: string;
+  /** Model year of the vehicle. */
+  carYear: number;
+  editions: ManualEditions;
   sections: ManualSection[];
   facts?: ChildFacts;
+}
+
+/** Lowercase slug of a manual edition, as stored in a pack and in its cache key. */
+export function editionId(raw: string): string {
+  return String(raw ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+}
+
+function requestError(req: PackRequest): string | null {
+  if (!Number.isInteger(req.carYear) || req.carYear < CAR_YEAR_MIN || req.carYear > CAR_YEAR_MAX) {
+    return `car model year must be a whole number from ${CAR_YEAR_MIN} to ${CAR_YEAR_MAX}`;
+  }
+  for (const m of ['seat', 'car'] as const) {
+    if (!EditionSchema.safeParse(editionId(req.editions?.[m] ?? '')).success) return `the ${m} manual edition is missing`;
+  }
+  return null;
 }
 
 export interface PackLimits {
@@ -49,7 +78,7 @@ export interface PackBuildResult {
   dropped: Array<{ id: string; why: string }>;
 }
 
-export type PackErrorCode = 'missing_manual' | 'bad_output' | 'too_few_checks';
+export type PackErrorCode = 'missing_manual' | 'bad_request' | 'bad_output' | 'too_few_checks';
 
 export class PackError extends Error {
   override name = 'PackError';
@@ -98,7 +127,7 @@ function describeFacts(f?: ChildFacts): string {
 
 function instructions(req: PackRequest, limits: PackLimits): string {
   return [
-    `You prepare a photo checklist for installing the child car seat "${req.seat}" in the vehicle "${req.car}".`,
+    `You prepare a photo checklist for installing the child car seat "${req.seat}" in the vehicle "${req.car}" (model year ${req.carYear}).`,
     'You are given sections of two manuals: the car seat manual and the vehicle owner\'s manual.',
     describeFacts(req.facts),
     `Write between ${limits.minChecks} and ${limits.maxChecks} checks a parent can prove with ONE photo each.`,
@@ -152,9 +181,13 @@ function ranges(req: PackRequest, manual: ManualKind): Array<[number, number]> {
   return req.sections.filter((s) => s.manual === manual).map((s): [number, number] => [s.firstPage, s.lastPage]);
 }
 
-/** True when a (cached) pack belongs to this request: same seat and car, every page inside the sections. */
+/**
+ * True when a (cached) pack belongs to this request: same seat, car, model year and manual
+ * editions, every page inside the sections.
+ */
 export function packFitsRequest(pack: Pack, req: PackRequest): boolean {
-  if (pack.seat !== req.seat || pack.car !== req.car) return false;
+  if (pack.seat !== req.seat || pack.car !== req.car || pack.car_year !== req.carYear) return false;
+  if (pack.seat_edition !== editionId(req.editions.seat) || pack.car_edition !== editionId(req.editions.car)) return false;
   const seat = ranges(req, 'seat');
   const car = ranges(req, 'car');
   return pack.checks.every(
@@ -163,6 +196,8 @@ export function packFitsRequest(pack: Pack, req: PackRequest): boolean {
 }
 
 export async function buildPack(req: PackRequest, model: PromptModel, limits: PackLimits): Promise<PackBuildResult> {
+  const bad = requestError(req);
+  if (bad) throw new PackError('bad_request', bad);
   const seatRanges = ranges(req, 'seat');
   const carRanges = ranges(req, 'car');
   if (!seatRanges.length || !carRanges.length) {
@@ -229,7 +264,14 @@ export async function buildPack(req: PackRequest, model: PromptModel, limits: Pa
   }
   let pack: Pack;
   try {
-    pack = parsePack({ seat: req.seat, car: req.car, checks: checks.slice(0, max) });
+    pack = parsePack({
+      seat: req.seat,
+      car: req.car,
+      car_year: req.carYear,
+      seat_edition: editionId(req.editions.seat),
+      car_edition: editionId(req.editions.car),
+      checks: checks.slice(0, max),
+    });
   } catch (e) {
     throw new PackError('bad_output', e instanceof Error ? e.message : String(e));
   }

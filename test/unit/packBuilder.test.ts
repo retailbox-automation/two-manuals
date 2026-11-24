@@ -32,7 +32,13 @@ const ck = (id: string, seat_page: number | null, car_page: number | null, safet
   safety_tag,
 });
 
-const req = { seat: 'demo-seat', car: 'sienna-2026', sections: [carSection, seatSection] };
+const req = {
+  seat: 'demo-seat',
+  car: 'sienna',
+  carYear: 2026,
+  editions: { seat: 'Rev 2024-03', car: 'OM08082U' },
+  sections: [carSection, seatSection],
+};
 const limits = { minChecks: 5, maxChecks: 7 };
 
 describe('buildPack', () => {
@@ -42,7 +48,8 @@ describe('buildPack', () => {
     });
     const out = await buildPack(req, m, limits);
     expect(out.pack.seat).toBe('demo-seat');
-    expect(out.pack.car).toBe('sienna-2026');
+    expect(out.pack.car).toBe('sienna');
+    expect(out.pack).toMatchObject({ car_year: 2026, seat_edition: 'rev-2024-03', car_edition: 'om08082u' });
     expect(out.pack.checks.map((c) => c.id)).toEqual(['a', 'b', 'c', 'd', 'e']);
     expect(out.model).toBe('gemini-3.5-flash-lite');
     expect(out.dropped).toEqual([]);
@@ -107,6 +114,24 @@ describe('buildPack', () => {
     await expect(buildPack(req, new FakeModel().reply('nope'), limits)).rejects.toMatchObject({ code: 'bad_output' });
   });
 
+  it('puts the model year into the prompt', async () => {
+    const m = new FakeModel().reply({ checks: ['a', 'b', 'c', 'd', 'e'].map((id) => ck(id, 44, 70)) });
+    await buildPack(req, m, limits);
+    expect(m.promptText()).toContain('(model year 2026)');
+  });
+
+  it.each([
+    ['no model year', { carYear: Number.NaN }],
+    ['a model year out of range', { carYear: 1899 }],
+    ['a fractional model year', { carYear: 2026.5 }],
+    ['no seat manual edition', { editions: { seat: ' ', car: 'OM08082U' } }],
+    ['no car manual edition', { editions: { seat: 'Rev 1', car: '' } }],
+  ])('refuses %s before calling the cloud', async (_n, over) => {
+    const m = new FakeModel();
+    await expect(buildPack({ ...req, ...over }, m, limits)).rejects.toMatchObject({ code: 'bad_request' });
+    expect(m.calls).toHaveLength(0);
+  });
+
   it('refuses to build without both manuals', async () => {
     const m = new FakeModel();
     await expect(buildPack({ ...req, sections: [carSection] }, m, limits)).rejects.toMatchObject({
@@ -152,7 +177,10 @@ describe('buildPack', () => {
 describe('packFitsRequest (check of a cached pack)', () => {
   const good = {
     seat: 'demo-seat',
-    car: 'sienna-2026',
+    car: 'sienna',
+    car_year: 2026,
+    seat_edition: 'rev-2024-03',
+    car_edition: 'om08082u',
     checks: [{ id: 'a', title: 't', photo_must_show: 'p', seat_page: 44, car_page: 79, safety_tag: true }],
   };
 
@@ -163,6 +191,12 @@ describe('packFitsRequest (check of a cached pack)', () => {
   it('rejects another seat or car', () => {
     expect(packFitsRequest({ ...good, car: 'other' }, req)).toBe(false);
     expect(packFitsRequest({ ...good, seat: 'other' }, req)).toBe(false);
+  });
+
+  it('rejects another model year or another manual edition (TM-05: wrong pair of manuals)', () => {
+    expect(packFitsRequest({ ...good, car_year: 2025 }, req)).toBe(false);
+    expect(packFitsRequest({ ...good, car_edition: 'om0e232u' }, req)).toBe(false);
+    expect(packFitsRequest({ ...good, seat_edition: 'rev-2022-01' }, req)).toBe(false);
   });
 
   it('rejects a page outside the sections', () => {

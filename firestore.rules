@@ -5,7 +5,9 @@ rules_version = '2';
 //   Clients may only read them, so nobody can plant a pack that other parents would receive.
 // - users/{uid}/packs/{key}: a user's own packs, created once with a validated shape; the owner
 //   may delete one to rebuild it; nobody else can read or write them.
-// key = {seat}__{car}[__{direction}-{weight}lb]
+// key = {seat}__{car}__{year}__{seatEdition}__{carEdition}[__{direction}-{weight}lb]
+// The model year and both manual editions are in the key AND in the document, and must match,
+// so a pack built from one edition of a manual is never served for another.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -29,10 +31,13 @@ service cloud.firestore {
     }
 
     function validPack(d) {
-      return d.keys().hasAll(['seat', 'car', 'checks', 'model', 'createdBy', 'createdAt'])
-        && d.keys().hasOnly(['seat', 'car', 'checks', 'model', 'createdBy', 'createdAt'])
+      return d.size() == 9
+        && d.keys().hasOnly(['seat', 'car', 'car_year', 'seat_edition', 'car_edition', 'checks', 'model', 'createdBy', 'createdAt'])
         && d.seat is string && d.seat.size() > 0 && d.seat.size() <= 80
         && d.car is string && d.car.size() > 0 && d.car.size() <= 80
+        && d.car_year is int && d.car_year >= 1990 && d.car_year <= 2100
+        && d.seat_edition is string && d.seat_edition.matches('^[a-z0-9-]{1,40}$')
+        && d.car_edition is string && d.car_edition.matches('^[a-z0-9-]{1,40}$')
         && d.model is string && d.model.size() > 0 && d.model.size() <= 80
         && d.createdBy == request.auth.uid
         && d.createdAt == request.time
@@ -46,11 +51,19 @@ service cloud.firestore {
       allow list, create, update, delete: if false;
     }
 
+    // Year and editions in the key are the ones stored in the document.
+    function keyMatches(key, d) {
+      return key.split('__')[2] == string(d.car_year)
+        && key.split('__')[3] == d.seat_edition
+        && key.split('__')[4] == d.car_edition;
+    }
+
     match /users/{uid}/packs/{key} {
       allow get, delete: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null && request.auth.uid == uid
-        && key.matches('^[a-z0-9-]{1,60}__[a-z0-9-]{1,60}(__[a-z0-9-]{1,40})?$')
-        && validPack(request.resource.data);
+        && key.matches('^[a-z0-9-]{1,60}__[a-z0-9-]{1,60}__(19|20|21)[0-9]{2}__[a-z0-9-]{1,40}__[a-z0-9-]{1,40}(__[a-z0-9-]{1,40})?$')
+        && validPack(request.resource.data)
+        && keyMatches(key, request.resource.data);
       allow list, update: if false;
     }
 

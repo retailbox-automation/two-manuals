@@ -7,6 +7,15 @@ export const PACK_MAX_CHECKS = 7;
 
 const Page = z.number().int().positive().nullable();
 
+/** Model year range accepted for a vehicle (key part and stored field). */
+export const CAR_YEAR_MIN = 1990;
+export const CAR_YEAR_MAX = 2100;
+/**
+ * A manual edition as a lowercase slug: the publisher's document number or revision date,
+ * e.g. "om08082u" for a Toyota owner's manual or "2024-03" for a seat manual revision.
+ */
+export const EditionSchema = z.string().regex(/^[a-z0-9-]{1,40}$/, 'edition must be a lowercase slug of 1–40 characters');
+
 export const CheckSchema = z
   .object({
     id: z.string().min(1).max(64).regex(/^[a-z0-9_-]+$/, 'id must be a lowercase slug'),
@@ -28,6 +37,11 @@ export const PackSchema = z
   .object({
     seat: z.string().min(1).max(80),
     car: z.string().min(1).max(80),
+    /** Model year of the vehicle: the same model name can have another manual in another year. */
+    car_year: z.number().int().min(CAR_YEAR_MIN).max(CAR_YEAR_MAX),
+    /** Editions of the two manuals the pack was built from; a new edition means a new pack. */
+    seat_edition: EditionSchema,
+    car_edition: EditionSchema,
     checks: z.array(CheckSchema).min(1).max(PACK_MAX_CHECKS),
   })
   .refine((p) => new Set(p.checks.map((c) => c.id)).size === p.checks.length, {

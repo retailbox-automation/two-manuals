@@ -6,11 +6,14 @@
  *                             (prebuilt packs for the demo pairs), so nobody can plant a pack
  *                             that every other parent would then receive;
  * - users/{uid}/packs/{key}   the signed-in user's own packs, created by the client.
- * Both are guarded by firestore.rules. Key: {seat}__{car}[__{direction}-{weight}lb].
+ * Both are guarded by firestore.rules.
+ * Key: {seat}__{car}__{year}__{seatEdition}__{carEdition}[__{direction}-{weight}lb] — the model
+ * year and both manual editions are in the key, so a new edition or another model year of the
+ * same car never gets an old pack.
  */
 import { doc, getDoc, serverTimestamp, setDoc, type Firestore } from 'firebase/firestore';
 import { PackSchema, type Pack } from '../schema';
-import type { ChildFacts } from './packBuilder';
+import { editionId, type ChildFacts, type ManualEditions } from './packBuilder';
 
 export interface PackCache {
   get(key: string): Promise<Pack | null>;
@@ -36,8 +39,9 @@ function factsPart(f?: ChildFacts): string {
 }
 
 /** Firestore document id: lowercase slugs joined by "__" (no slashes). */
-export function packKey(seat: string, car: string, facts?: ChildFacts): string {
-  const base = `${slug(seat, 60)}__${slug(car, 60)}`;
+export function packKey(seat: string, car: string, carYear: number, editions: ManualEditions, facts?: ChildFacts): string {
+  const year = Number.isInteger(carYear) ? String(carYear) : 'unknown';
+  const base = [slug(seat, 60), slug(car, 60), year, editionId(editions.seat) || 'unknown', editionId(editions.car) || 'unknown'].join('__');
   const f = factsPart(facts);
   return f ? `${base}__${f}` : base;
 }
@@ -67,13 +71,23 @@ export class FirestorePackCache implements PackCache {
     const snap = await getDoc(doc(this.db, this.collectionPath, key));
     if (!snap.exists()) return null;
     const d = snap.data();
-    return { seat: d.seat, car: d.car, checks: d.checks } as Pack;
+    return {
+      seat: d.seat,
+      car: d.car,
+      car_year: d.car_year,
+      seat_edition: d.seat_edition,
+      car_edition: d.car_edition,
+      checks: d.checks,
+    } as Pack;
   }
 
   async put(key: string, pack: Pack): Promise<void> {
     await setDoc(doc(this.db, this.collectionPath, key), {
       seat: pack.seat,
       car: pack.car,
+      car_year: pack.car_year,
+      seat_edition: pack.seat_edition,
+      car_edition: pack.car_edition,
       checks: pack.checks,
       model: this.model,
       createdBy: this.uid,

@@ -303,7 +303,7 @@ describe('the device never sets the verdict (every combination)', () => {
     if (!showHint) expect(deviceCalls).toBe(0);
 
     // and the step opens only when the cloud said SHOWN
-    const pack: Pack = { seat: 's', car: 'c', checks: [check, { ...mk(!safetyTag) }] } as Pack;
+    const pack: Pack = { seat: 's', car: 'c', car_year: 2026, seat_edition: 's1', car_edition: 'c1', checks: [check, mk(!safetyTag)] };
     let flow = reduce(createFlow(pack), { type: 'photo_taken', checkId: check.id });
     flow = reduce(flow, { type: 'result', checkId: check.id, attempt: 1, result: r });
     const cloudSaidShown = consent && online && typeof c.reply === 'object' && !(c.reply instanceof Error) && (c.reply as { result: string }).result === 'SHOWN';

@@ -42,7 +42,9 @@ describe.runIf(live)(`live pack build (${input} input, ${MODEL})`, () => {
     const out = await buildPack(
       {
         seat: 'demo-convertible-seat',
-        car: 'toyota-sienna-2026',
+        car: 'toyota-sienna',
+        carYear: 2026,
+        editions: { seat: 'synthetic-1', car: process.env.TM_CAR_EDITION ?? 'OM08082U' },
         sections: [carSection(), seatSection],
         facts: { childWeightLb: 31, direction: 'forward', seatPosition: 'second row, right' },
       },

@@ -61,7 +61,7 @@ export function createTwoManuals(services: Services): TwoManuals {
     deviceModel: identifyDeviceModel,
     async getPack(req) {
       let dropped: Array<{ id: string; why: string }> | undefined;
-      const key = packKey(req.seat, req.car, req.facts);
+      const key = packKey(req.seat, req.car, req.carYear, req.editions, req.facts);
       const lookup = await getOrBuildPack(cache, key, async () => {
         const out = await buildPack(req, packModel(ai, config.packModel), {
           minChecks: config.packMinChecks,

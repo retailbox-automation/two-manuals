@@ -4,7 +4,10 @@ import type { Pack } from '../../src/schema';
 
 const pack: Pack = {
   seat: 'demo-seat',
-  car: 'sienna-2026',
+  car: 'sienna',
+  car_year: 2026,
+  seat_edition: 'rev-2024-03',
+  car_edition: 'om08082u',
   checks: ['a', 'b', 'c', 'd', 'e'].map((id) => ({
     id,
     title: `Check ${id}`,
@@ -15,32 +18,53 @@ const pack: Pack = {
   })),
 };
 
+const ED = { seat: 'Rev 2024-03', car: 'OM08082U' };
+
 describe('packKey', () => {
-  it('joins normalised seat and car with a double underscore', () => {
-    expect(packKey('Demo Seat 2026', 'Toyota Sienna (2026)')).toBe('demo-seat-2026__toyota-sienna-2026');
+  it('joins seat, car, model year and both manual editions with a double underscore', () => {
+    expect(packKey('Demo Seat', 'Toyota Sienna', 2026, ED)).toBe('demo-seat__toyota-sienna__2026__rev-2024-03__om08082u');
   });
 
-  it('never produces a slash or an empty half', () => {
-    const k = packKey('a/b', '  ');
+  it('never produces a slash or an empty part', () => {
+    const k = packKey('a/b', '  ', 2026, { seat: ' ', car: '' });
     expect(k).not.toContain('/');
     expect(k.split('__').every((h) => h.length > 0)).toBe(true);
   });
 
-  it('is stable for the same pair written differently', () => {
-    expect(packKey('DEMO  seat', 'sienna_2026')).toBe(packKey('demo seat', 'Sienna 2026'));
+  it('is stable for the same request written differently', () => {
+    expect(packKey('DEMO  seat', 'sienna_le', 2026, { seat: 'REV 2024/03', car: 'om08082u' })).toBe(
+      packKey('demo seat', 'Sienna LE', 2026, { seat: 'rev-2024-03', car: 'OM08082U' }),
+    );
+  });
+
+  it('another model year or another manual edition never shares a pack (TM-05)', () => {
+    const k = packKey('s', 'c', 2026, ED);
+    expect(packKey('s', 'c', 2025, ED)).not.toBe(k);
+    expect(packKey('s', 'c', 2026, { ...ED, car: 'OM0E232U' })).not.toBe(k);
+    expect(packKey('s', 'c', 2026, { ...ED, seat: 'Rev 2022-01' })).not.toBe(k);
   });
 
   it('adds the child details that change the installation method', () => {
-    expect(packKey('s', 'c', { direction: 'forward', childWeightLb: 31 })).toBe('s__c__forward-31lb');
-    expect(packKey('s', 'c', { direction: 'rear' })).toBe('s__c__rear');
-    expect(packKey('s', 'c', { childWeightLb: 31.6 })).toBe('s__c__32lb');
-    expect(packKey('s', 'c', {})).toBe('s__c');
+    expect(packKey('s', 'c', 2026, ED, { direction: 'forward', childWeightLb: 31 })).toBe('s__c__2026__rev-2024-03__om08082u__forward-31lb');
+    expect(packKey('s', 'c', 2026, ED, { direction: 'rear' })).toBe('s__c__2026__rev-2024-03__om08082u__rear');
+    expect(packKey('s', 'c', 2026, ED, { childWeightLb: 31.6 })).toBe('s__c__2026__rev-2024-03__om08082u__32lb');
+    expect(packKey('s', 'c', 2026, ED, {})).toBe('s__c__2026__rev-2024-03__om08082u');
   });
 
   it('different children never share a pack', () => {
-    expect(packKey('s', 'c', { direction: 'rear', childWeightLb: 20 })).not.toBe(
-      packKey('s', 'c', { direction: 'forward', childWeightLb: 20 }),
+    expect(packKey('s', 'c', 2026, ED, { direction: 'rear', childWeightLb: 20 })).not.toBe(
+      packKey('s', 'c', 2026, ED, { direction: 'forward', childWeightLb: 20 }),
     );
+  });
+
+  it('matches the key pattern the Firestore rules accept', () => {
+    const rule = /^[a-z0-9-]{1,60}__[a-z0-9-]{1,60}__(19|20|21)[0-9]{2}__[a-z0-9-]{1,40}__[a-z0-9-]{1,40}(__[a-z0-9-]{1,40})?$/;
+    const long = 'x'.repeat(200);
+    for (const k of [
+      packKey('Demo Seat', 'Toyota Sienna', 2026, ED),
+      packKey(long, long, 1990, { seat: long, car: long }, { direction: 'forward', childWeightLb: 65 }),
+    ])
+      expect(k).toMatch(rule);
   });
 });
 

@@ -13,6 +13,9 @@ const live = process.env.LIVE === '1';
 const pack: Pack = {
   seat: 'synthetic-seat',
   car: 'synthetic-car',
+  car_year: 2026,
+  seat_edition: 'synthetic-1',
+  car_edition: 'synthetic-1',
   checks: [1, 2, 3, 4, 5].map((i) => ({
     id: `c${i}`,
     title: `Synthetic check ${i}`,
@@ -29,7 +32,10 @@ describe.runIf(live)('deployed Firestore rules', () => {
     const cred = await signInAnonymously(getAuth(app));
     const uid = cred.user.uid;
     const db = getFirestore(app);
-    const key = packKey(`synthetic-seat-${Date.now()}`, 'synthetic-car', { direction: 'forward', childWeightLb: 31 });
+    const key = packKey(`synthetic-seat-${Date.now()}`, 'synthetic-car', 2026, { seat: 'synthetic-1', car: 'synthetic-1' }, {
+      direction: 'forward',
+      childWeightLb: 31,
+    });
     const own = new FirestorePackCache(db, `users/${uid}/packs`, uid, 'none');
 
     await own.put(key, pack);

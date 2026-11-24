@@ -11,7 +11,15 @@ const check = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const pack = (checks: unknown[]) => ({ seat: 'demo-seat-2026', car: 'sienna-2026', checks });
+const pack = (checks: unknown[], over: Record<string, unknown> = {}) => ({
+  seat: 'demo-seat',
+  car: 'sienna',
+  car_year: 2026,
+  seat_edition: 'rev-2024-03',
+  car_edition: 'om08082u',
+  checks,
+  ...over,
+});
 
 describe('PackSchema', () => {
   it('accepts a pack of 5 checks with pages', () => {
@@ -43,6 +51,22 @@ describe('PackSchema', () => {
   it('rejects more than 7 checks', () => {
     const many = Array.from({ length: 8 }, (_, i) => check({ id: `c${i}` }));
     expect(PackSchema.safeParse(pack(many)).success).toBe(false);
+  });
+
+  it('needs the model year and both manual editions', () => {
+    const ok = [check()];
+    expect(PackSchema.safeParse(pack(ok)).success).toBe(true);
+    for (const over of [
+      { car_year: undefined },
+      { car_year: '2026' },
+      { car_year: 1989 },
+      { car_year: 2026.5 },
+      { seat_edition: undefined },
+      { car_edition: 'OM08082U' },
+      { car_edition: '' },
+      { seat_edition: 'x'.repeat(41) },
+    ])
+      expect(PackSchema.safeParse(pack(ok, over)).success, JSON.stringify(over)).toBe(false);
   });
 
   it('parsePack throws a readable error on bad input', () => {
