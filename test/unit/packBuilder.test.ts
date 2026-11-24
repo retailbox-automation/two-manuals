@@ -17,7 +17,7 @@ const seatSection: ManualSection = {
   content: {
     kind: 'text',
     pages: [
-      { page: 44, text: 'Attach the tether hook to the tether anchor.' },
+      { page: 44, label: '42', text: 'Attach the tether hook to the tether anchor.' },
       { page: 45, text: 'Tighten the tether strap.' },
     ],
   },
@@ -57,7 +57,8 @@ describe('buildPack', () => {
     expect(pdfParts[0]).toEqual({ inlineData: { mimeType: 'application/pdf', data: 'JVBERi0xLjQK' } });
     const text = m.promptText();
     expect(text).toContain('PDF pages 65 to 84');
-    expect(text).toContain('seat manual, PDF page 44');
+    expect(text).toContain('seat manual, PDF page 44 (printed page 42)');
+    expect(text).toContain('seat manual, PDF page 45 ---');
   });
 
   it('drops a page outside the given sections and keeps the check if the other page is valid', async () => {
@@ -121,6 +122,15 @@ describe('buildPack', () => {
     expect(text).toContain('31 lb');
     expect(text).toContain('forward');
     expect(text).toContain('second row right');
+  });
+
+  it('asks only for photo-provable checks and leaves weight and age numbers to the app', async () => {
+    const m = new FakeModel().reply({ checks: ['a', 'b', 'c', 'd', 'e'].map((id) => ck(id, 44, 70)) });
+    await buildPack(req, m, limits);
+    const text = m.promptText();
+    expect(text).toMatch(/weight or age/i);
+    expect(text).toMatch(/head restraint/i);
+    expect(text).toMatch(/installation method/i);
   });
 
   it('clips over-long titles and photo descriptions instead of failing', async () => {

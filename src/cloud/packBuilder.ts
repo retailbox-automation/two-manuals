@@ -18,7 +18,10 @@ export interface ManualSection {
   /** First and last PDF page of the section in the original manual (1-based, inclusive). */
   firstPage: number;
   lastPage: number;
-  content: { kind: 'pdf'; base64: string } | { kind: 'text'; pages: Array<{ page: number; text: string }> };
+  content:
+    | { kind: 'pdf'; base64: string }
+    /** `label` is the printed page label (what the parent sees in the paper manual). */
+    | { kind: 'text'; pages: Array<{ page: number; text: string; label?: string | null }> };
 }
 
 export interface ChildFacts {
@@ -100,6 +103,10 @@ function instructions(req: PackRequest, limits: PackLimits): string {
     describeFacts(req.facts),
     `Write between ${limits.minChecks} and ${limits.maxChecks} checks a parent can prove with ONE photo each.`,
     'Each check must follow from what these sections say (where both manuals matter, cite both).',
+    'Only write checks about installation parts a photo can show. Do not write checks about the child\'s weight or age:',
+    'the app compares those numbers with the manual limits itself. Do use the child details to pick the installation method',
+    'both manuals allow for this child (for example lower anchors or the vehicle belt), and read the limits exactly.',
+    'If the vehicle manual says how the top tether strap must pass the head restraint, include that as its own check.',
     'For every check give:',
     '- id: short lowercase slug;',
     '- title: one short line;',
@@ -122,7 +129,9 @@ function sectionParts(s: ManualSection): PromptPart[] {
     ];
   }
   const label = s.manual === 'seat' ? 'seat manual' : 'car manual';
-  const body = s.content.pages.map((p) => `--- ${label}, PDF page ${p.page} ---\n${p.text}`).join('\n');
+  const body = s.content.pages
+    .map((p) => `--- ${label}, PDF page ${p.page}${p.label ? ` (printed page ${p.label})` : ''} ---\n${p.text}`)
+    .join('\n');
   return [{ text: `Section "${s.title}" of the ${who}, PDF pages ${s.firstPage} to ${s.lastPage}:\n${body}` }];
 }
 

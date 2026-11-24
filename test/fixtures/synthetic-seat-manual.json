@@ -1,0 +1,39 @@
+{
+  "manual": "seat",
+  "title": "SYNTHETIC TEST MANUAL — Demo Convertible Seat, forward-facing installation (not a real product)",
+  "firstPage": 20,
+  "lastPage": 25,
+  "source": "synthetic fixture written for tests; describes no real car seat",
+  "pages": [
+    {
+      "page": 20,
+      "label": "18",
+      "text": "FORWARD-FACING INSTALLATION OVERVIEW\nUse forward-facing only for children 22-65 lb who are at least 2 years old.\nInstall with EITHER the lower anchors OR the vehicle seat belt, never both at the same time.\nAlways use the top tether strap when forward-facing. See page 23."
+    },
+    {
+      "page": 21,
+      "label": "19",
+      "text": "LOWER ANCHOR WEIGHT LIMIT\nDo not use the lower anchor connectors when the child weighs more than 35 lb. Above 35 lb, install with the vehicle seat belt through the forward-facing belt path (page 22) and keep using the top tether.\nAttach both lower anchor connectors to the vehicle lower anchor bars until you hear a click. Pull the connector to confirm it is latched."
+    },
+    {
+      "page": 22,
+      "label": "20",
+      "text": "SEAT BELT INSTALLATION (FORWARD-FACING)\nRoute the vehicle lap and shoulder belt through the forward-facing belt path behind the seat pad, marked with orange labels. Buckle the belt. Lock the belt as described in your vehicle owner's manual.\nThe belt webbing must lie flat in the belt path and must not be twisted."
+    },
+    {
+      "page": 23,
+      "label": "21",
+      "text": "TOP TETHER\nLocate the vehicle top tether anchor using your vehicle owner's manual. Do not attach the tether hook to a cargo hook or tie-down.\nRoute the tether strap over the seat back and as your vehicle owner's manual requires around or under the head restraint.\nClip the tether hook onto the tether anchor with the hook opening facing the anchor."
+    },
+    {
+      "page": 24,
+      "label": "22",
+      "text": "TIGHTENING\nPress the seat into the vehicle seat while pulling the lower anchor strap or the vehicle belt tight.\nThen pull the top tether adjuster strap until the tether is tight with no slack.\nThe installed seat should not move more than 1 inch side to side or front to back at the belt path."
+    },
+    {
+      "page": 25,
+      "label": "23",
+      "text": "RECLINE POSITIONS\nForward-facing: use recline positions 1-3 only. The recline indicator on the side of the base must show the line in the green forward-facing zone.\nRear-facing positions 4-6 must not be used forward-facing."
+    }
+  ]
+}
