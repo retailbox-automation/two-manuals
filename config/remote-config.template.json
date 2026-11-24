@@ -1,0 +1,54 @@
+{
+  "parameters": {
+    "pack_model": {
+      "defaultValue": { "value": "gemini-3.5-flash-lite" },
+      "valueType": "STRING",
+      "description": "Cloud model that reads the two manual sections and writes the pack (ONLY_IN_CLOUD)."
+    },
+    "cloud_check_model": {
+      "defaultValue": { "value": "gemini-3.5-flash-lite" },
+      "valueType": "STRING",
+      "description": "Cloud model for the second look at a photo (ONLY_IN_CLOUD, only with consent)."
+    },
+    "device_approach": {
+      "defaultValue": { "value": "B" },
+      "valueType": "STRING",
+      "description": "On-device prompt: A = enum directly, B = describe parts then decide. Set from the TM-L1 measurement."
+    },
+    "unsure_to_cloud": {
+      "defaultValue": { "value": "true" },
+      "valueType": "BOOLEAN",
+      "description": "Device UNSURE goes to a cloud second look (with consent)."
+    },
+    "safety_second_look": {
+      "defaultValue": { "value": "true" },
+      "valueType": "BOOLEAN",
+      "description": "Checks with safety_tag need a cloud second look before they pass."
+    },
+    "device_timeout_ms": {
+      "defaultValue": { "value": "60000" },
+      "valueType": "NUMBER",
+      "description": "Timeout of one on-device model call."
+    },
+    "cloud_timeout_ms": {
+      "defaultValue": { "value": "60000" },
+      "valueType": "NUMBER",
+      "description": "Timeout of one cloud model call."
+    },
+    "pack_min_checks": {
+      "defaultValue": { "value": "5" },
+      "valueType": "NUMBER",
+      "description": "Fewest checks a pack may have."
+    },
+    "pack_max_checks": {
+      "defaultValue": { "value": "7" },
+      "valueType": "NUMBER",
+      "description": "Most checks a pack may have (hard cap 7)."
+    },
+    "ui_strings_override": {
+      "defaultValue": { "value": "" },
+      "valueType": "STRING",
+      "description": "JSON object overriding UI strings by key; entries with banned words are ignored by the app."
+    }
+  }
+}
