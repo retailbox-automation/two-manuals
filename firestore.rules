@@ -1,9 +1,11 @@
 rules_version = '2';
 
-// Two Manuals keeps one thing in Firestore: the pack of photo checks built once per
-// "seat × car" pair (packs/{seat}__{car}). No photos, no child data, no names.
-// Packs are read by signed-in (anonymous) users, created once with a validated shape,
-// and never changed or deleted from the client.
+// Two Manuals keeps one thing in Firestore: packs of photo checks. No photos, no names.
+// - packs/{key}: shared packs, prebuilt by an admin tool (admin credentials bypass rules).
+//   Clients may only read them, so nobody can plant a pack that other parents would receive.
+// - users/{uid}/packs/{key}: a user's own packs, created once with a validated shape; the owner
+//   may delete one to rebuild it; nobody else can read or write them.
+// key = {seat}__{car}[__{direction}-{weight}lb]
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -41,11 +43,15 @@ service cloud.firestore {
 
     match /packs/{key} {
       allow get: if request.auth != null;
-      allow list: if false;
-      allow create: if request.auth != null
-        && key.matches('^[a-z0-9-]{1,60}__[a-z0-9-]{1,60}$')
+      allow list, create, update, delete: if false;
+    }
+
+    match /users/{uid}/packs/{key} {
+      allow get, delete: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && key.matches('^[a-z0-9-]{1,60}__[a-z0-9-]{1,60}(__[a-z0-9-]{1,40})?$')
         && validPack(request.resource.data);
-      allow update, delete: if false;
+      allow list, update: if false;
     }
 
     match /{document=**} {

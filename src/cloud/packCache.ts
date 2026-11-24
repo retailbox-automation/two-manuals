@@ -1,28 +1,45 @@
 /**
- * Pack cache: a pack is built once per "seat × car" pair and kept in Firestore at
- * packs/{seat}__{car}. Firestore security rules (firestore.rules) make cached packs
- * read-only and validate their shape on create.
+ * Pack cache. A pack is built once per "seat × car × child details" and kept in Firestore.
+ *
+ * Two levels, because Spark has no Cloud Functions (no trusted server writer):
+ * - packs/{key}               shared, READ-ONLY for clients; written only by an admin tool
+ *                             (prebuilt packs for the demo pairs), so nobody can plant a pack
+ *                             that every other parent would then receive;
+ * - users/{uid}/packs/{key}   the signed-in user's own packs, created by the client.
+ * Both are guarded by firestore.rules. Key: {seat}__{car}[__{direction}-{weight}lb].
  */
 import { doc, getDoc, serverTimestamp, setDoc, type Firestore } from 'firebase/firestore';
 import { PackSchema, type Pack } from '../schema';
+import type { ChildFacts } from './packBuilder';
 
 export interface PackCache {
   get(key: string): Promise<Pack | null>;
   put(key: string, pack: Pack): Promise<void>;
 }
 
-function half(s: string): string {
+function slug(s: string, max: number): string {
   const v = s
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, 60);
+    .slice(0, max);
   return v || 'unknown';
 }
 
-/** Firestore document id for a pair: lowercase slugs joined by "__" (no slashes). */
-export function packKey(seat: string, car: string): string {
-  return `${half(seat)}__${half(car)}`;
+/** Child details that change the installation method become part of the key. */
+function factsPart(f?: ChildFacts): string {
+  if (!f) return '';
+  const bits: string[] = [];
+  if (f.direction) bits.push(f.direction);
+  if (f.childWeightLb !== undefined && Number.isFinite(f.childWeightLb)) bits.push(`${Math.round(f.childWeightLb)}lb`);
+  return bits.join('-');
+}
+
+/** Firestore document id: lowercase slugs joined by "__" (no slashes). */
+export function packKey(seat: string, car: string, facts?: ChildFacts): string {
+  const base = `${slug(seat, 60)}__${slug(car, 60)}`;
+  const f = factsPart(facts);
+  return f ? `${base}__${f}` : base;
 }
 
 export class MemoryPackCache implements PackCache {
@@ -35,9 +52,11 @@ export class MemoryPackCache implements PackCache {
   }
 }
 
+/** One Firestore collection of packs. `collectionPath` is "packs" or "users/{uid}/packs". */
 export class FirestorePackCache implements PackCache {
   constructor(
     private db: Firestore,
+    private collectionPath: string,
     /** Signed-in (anonymous) user id; written into the document as createdBy. */
     private uid: string,
     /** Cloud model that built the pack, stored for the README table and debugging. */
@@ -45,14 +64,14 @@ export class FirestorePackCache implements PackCache {
   ) {}
 
   async get(key: string): Promise<Pack | null> {
-    const snap = await getDoc(doc(this.db, 'packs', key));
+    const snap = await getDoc(doc(this.db, this.collectionPath, key));
     if (!snap.exists()) return null;
     const d = snap.data();
     return { seat: d.seat, car: d.car, checks: d.checks } as Pack;
   }
 
   async put(key: string, pack: Pack): Promise<void> {
-    await setDoc(doc(this.db, 'packs', key), {
+    await setDoc(doc(this.db, this.collectionPath, key), {
       seat: pack.seat,
       car: pack.car,
       checks: pack.checks,
@@ -63,6 +82,28 @@ export class FirestorePackCache implements PackCache {
   }
 }
 
+/** Reads the shared cache first, then the user's own; writes only to the user's own. */
+export class TwoLevelPackCache implements PackCache {
+  constructor(
+    private shared: PackCache,
+    private user: PackCache,
+  ) {}
+
+  async get(key: string): Promise<Pack | null> {
+    try {
+      const p = await this.shared.get(key);
+      if (p) return p;
+    } catch {
+      // shared read failed (offline or denied): try the user's own cache
+    }
+    return this.user.get(key);
+  }
+
+  async put(key: string, pack: Pack): Promise<void> {
+    await this.user.put(key, pack);
+  }
+}
+
 export interface PackLookup {
   pack: Pack;
   from: 'cache' | 'cloud';
@@ -70,20 +111,30 @@ export interface PackLookup {
   cacheError?: string;
 }
 
-export async function getOrBuildPack(cache: PackCache, key: string, build: () => Promise<Pack>): Promise<PackLookup> {
+/**
+ * @param accept extra check of a cached pack against the request (seat, car, page ranges of the
+ *               sections the caller would send); a rejected pack is rebuilt and not overwritten.
+ */
+export async function getOrBuildPack(
+  cache: PackCache,
+  key: string,
+  build: () => Promise<Pack>,
+  accept: (pack: Pack) => boolean = () => true,
+): Promise<PackLookup> {
   let cached: Pack | null = null;
-  let cachedInvalid = false;
+  let cachedRejected = false;
   try {
     cached = await cache.get(key);
   } catch {
     cached = null; // offline or denied: build fresh
   }
   if (cached) {
-    if (PackSchema.safeParse(cached).success) return { pack: cached, from: 'cache' };
-    cachedInvalid = true; // rules forbid updates, so leave the bad document alone
+    const parsed = PackSchema.safeParse(cached);
+    if (parsed.success && accept(parsed.data)) return { pack: parsed.data, from: 'cache' };
+    cachedRejected = true; // rules forbid updates, so leave the bad document alone
   }
   const pack = await build();
-  if (cachedInvalid) return { pack, from: 'cloud' };
+  if (cachedRejected) return { pack, from: 'cloud' };
   try {
     await cache.put(key, pack);
     return { pack, from: 'cloud' };

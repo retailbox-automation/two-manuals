@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPack, PackError, type ManualSection } from '../../src/cloud/packBuilder';
+import { buildPack, packFitsRequest, PackError, type ManualSection } from '../../src/cloud/packBuilder';
 import { FakeModel } from '../helpers/fakes';
 
 const carSection: ManualSection = {
@@ -146,5 +146,27 @@ describe('buildPack', () => {
     const out = await buildPack(req, m, limits);
     expect(out.pack.checks[0]!.title.length).toBeLessThanOrEqual(120);
     expect(out.pack.checks[0]!.photo_must_show.length).toBeLessThanOrEqual(400);
+  });
+});
+
+describe('packFitsRequest (check of a cached pack)', () => {
+  const good = {
+    seat: 'demo-seat',
+    car: 'sienna-2026',
+    checks: [{ id: 'a', title: 't', photo_must_show: 'p', seat_page: 44, car_page: 79, safety_tag: true }],
+  };
+
+  it('accepts a pack whose pages lie in the sections of the request', () => {
+    expect(packFitsRequest(good, req)).toBe(true);
+  });
+
+  it('rejects another seat or car', () => {
+    expect(packFitsRequest({ ...good, car: 'other' }, req)).toBe(false);
+    expect(packFitsRequest({ ...good, seat: 'other' }, req)).toBe(false);
+  });
+
+  it('rejects a page outside the sections', () => {
+    expect(packFitsRequest({ ...good, checks: [{ ...good.checks[0]!, car_page: 300 }] }, req)).toBe(false);
+    expect(packFitsRequest({ ...good, checks: [{ ...good.checks[0]!, seat_page: 1 }] }, req)).toBe(false);
   });
 });

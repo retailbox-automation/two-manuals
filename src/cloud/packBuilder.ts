@@ -148,9 +148,23 @@ function inRanges(page: unknown, ranges: Array<[number, number]>): boolean {
   return typeof page === 'number' && Number.isInteger(page) && ranges.some(([a, b]) => page >= a && page <= b);
 }
 
+function ranges(req: PackRequest, manual: ManualKind): Array<[number, number]> {
+  return req.sections.filter((s) => s.manual === manual).map((s): [number, number] => [s.firstPage, s.lastPage]);
+}
+
+/** True when a (cached) pack belongs to this request: same seat and car, every page inside the sections. */
+export function packFitsRequest(pack: Pack, req: PackRequest): boolean {
+  if (pack.seat !== req.seat || pack.car !== req.car) return false;
+  const seat = ranges(req, 'seat');
+  const car = ranges(req, 'car');
+  return pack.checks.every(
+    (c) => (c.seat_page === null || inRanges(c.seat_page, seat)) && (c.car_page === null || inRanges(c.car_page, car)),
+  );
+}
+
 export async function buildPack(req: PackRequest, model: PromptModel, limits: PackLimits): Promise<PackBuildResult> {
-  const seatRanges = req.sections.filter((s) => s.manual === 'seat').map((s): [number, number] => [s.firstPage, s.lastPage]);
-  const carRanges = req.sections.filter((s) => s.manual === 'car').map((s): [number, number] => [s.firstPage, s.lastPage]);
+  const seatRanges = ranges(req, 'seat');
+  const carRanges = ranges(req, 'car');
   if (!seatRanges.length || !carRanges.length) {
     throw new PackError('missing_manual', 'a pack needs at least one section from each of the two manuals');
   }

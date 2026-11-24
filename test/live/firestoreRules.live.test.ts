@@ -1,5 +1,5 @@
 // Live check of the deployed Firestore rules with the real SDK (no AI quota used).
-// Writes one synthetic pack under packs/synthetic-seat-<ts>__synthetic-car.
+// Writes and then deletes one synthetic pack under users/{uid}/packs/.
 import { describe, expect, it } from 'vitest';
 import { deleteApp, initializeApp } from 'firebase/app';
 import { getAuth, signInAnonymously } from 'firebase/auth';
@@ -24,24 +24,32 @@ const pack: Pack = {
 };
 
 describe.runIf(live)('deployed Firestore rules', () => {
-  it('lets an anonymous user create and read a pack, and blocks update, delete and signed-out reads', async () => {
+  it('own packs: create and read; shared packs: read-only; others blocked', async () => {
     const app = initializeApp(FIREBASE_WEB_CONFIG, `rules-${Date.now()}`);
     const cred = await signInAnonymously(getAuth(app));
+    const uid = cred.user.uid;
     const db = getFirestore(app);
-    const key = packKey(`synthetic-seat-${Date.now()}`, 'synthetic-car');
-    const cache = new FirestorePackCache(db, cred.user.uid, 'none');
+    const key = packKey(`synthetic-seat-${Date.now()}`, 'synthetic-car', { direction: 'forward', childWeightLb: 31 });
+    const own = new FirestorePackCache(db, `users/${uid}/packs`, uid, 'none');
 
-    await cache.put(key, pack);
-    expect(await cache.get(key)).toEqual(pack);
+    await own.put(key, pack);
+    expect(await own.get(key)).toEqual(pack);
+    await expect(updateDoc(doc(db, `users/${uid}/packs`, key), { car: 'other' })).rejects.toMatchObject({ code: 'permission-denied' });
 
-    await expect(updateDoc(doc(db, 'packs', key), { car: 'other' })).rejects.toMatchObject({ code: 'permission-denied' });
-    await expect(deleteDoc(doc(db, 'packs', key))).rejects.toMatchObject({ code: 'permission-denied' });
+    // shared cache: clients cannot plant a pack
+    await expect(new FirestorePackCache(db, 'packs', uid, 'none').put(key, pack)).rejects.toMatchObject({ code: 'permission-denied' });
     await expect(setDoc(doc(db, 'photos', 'p1'), { x: 1 })).rejects.toMatchObject({ code: 'permission-denied' });
 
-    const anon = initializeApp(FIREBASE_WEB_CONFIG, `signed-out-${Date.now()}`);
-    await expect(getDoc(doc(getFirestore(anon), 'packs', key))).rejects.toMatchObject({ code: 'permission-denied' });
+    // another anonymous user cannot read my pack
+    const other = initializeApp(FIREBASE_WEB_CONFIG, `other-${Date.now()}`);
+    await signInAnonymously(getAuth(other));
+    await expect(getDoc(doc(getFirestore(other), `users/${uid}/packs`, key))).rejects.toMatchObject({ code: 'permission-denied' });
 
-    await deleteApp(anon);
+    // owner may delete (to rebuild); then the doc is gone
+    await deleteDoc(doc(db, `users/${uid}/packs`, key));
+    expect(await own.get(key)).toBeNull();
+
+    await deleteApp(other);
     await deleteApp(app);
   });
 });

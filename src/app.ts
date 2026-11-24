@@ -2,8 +2,15 @@
  * Wires the real Firebase AI Logic models into the pure modules. UI code (screens come later)
  * and the test stand use only this.
  */
-import { buildPack, type PackRequest } from './cloud/packBuilder';
-import { FirestorePackCache, MemoryPackCache, getOrBuildPack, packKey, type PackLookup } from './cloud/packCache';
+import { buildPack, packFitsRequest, type PackRequest } from './cloud/packBuilder';
+import {
+  FirestorePackCache,
+  MemoryPackCache,
+  TwoLevelPackCache,
+  getOrBuildPack,
+  packKey,
+  type PackLookup,
+} from './cloud/packCache';
 import { createCloudChecker } from './cloud/cloudChecker';
 import { createDeviceChecker, getDeviceStatus, type DeviceChecker, type LanguageModelLike } from './device/photoCheck';
 import { createRouter, type Router } from './device/router';
@@ -32,7 +39,13 @@ export function createTwoManuals(services: Services): TwoManuals {
   });
   const cloud = createCloudChecker({ model: cloudCheckModel(ai, config.cloudCheckModel), timeoutMs: config.cloudTimeoutMs });
   const router = createRouter({ device, cloud, config });
-  const cache = uid ? new FirestorePackCache(db, uid, config.packModel) : new MemoryPackCache();
+  // Shared packs (prebuilt by an admin tool) are read-only; the user's own packs live under users/{uid}.
+  const cache = uid
+    ? new TwoLevelPackCache(
+        new FirestorePackCache(db, 'packs', uid, config.packModel),
+        new FirestorePackCache(db, `users/${uid}/packs`, uid, config.packModel),
+      )
+    : new MemoryPackCache();
 
   return {
     services,
@@ -41,14 +54,15 @@ export function createTwoManuals(services: Services): TwoManuals {
     deviceStatus,
     async getPack(req) {
       let dropped: Array<{ id: string; why: string }> | undefined;
-      const lookup = await getOrBuildPack(cache, packKey(req.seat, req.car), async () => {
+      const key = packKey(req.seat, req.car, req.facts);
+      const lookup = await getOrBuildPack(cache, key, async () => {
         const out = await buildPack(req, packModel(ai, config.packModel), {
           minChecks: config.packMinChecks,
           maxChecks: config.packMaxChecks,
         });
         dropped = out.dropped;
         return out.pack;
-      });
+      }, (p) => packFitsRequest(p, req));
       return dropped ? { ...lookup, dropped } : lookup;
     },
   };
