@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Two Manuals — test stand</title>
+    <style>
+      body { font: 14px/1.4 system-ui, sans-serif; margin: 16px; max-width: 760px; }
+      fieldset { margin: 12px 0; }
+      pre { background: #f4f4f4; padding: 8px; white-space: pre-wrap; word-break: break-word; }
+      .src { font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <!-- Test stand only: no product design. Open on the Mac mini with Chrome Beta (on-device model). -->
+    <h1>Two Manuals — test stand</h1>
+    <p id="env">starting…</p>
+
+    <fieldset>
+      <legend>On-device model</legend>
+      <p>Status: <span id="status">?</span></p>
+      <button id="start">Start on-device model</button>
+      <span id="progress"></span>
+    </fieldset>
+
+    <fieldset>
+      <legend>Photo check</legend>
+      <label>Check <select id="check"></select></label><br />
+      <label>Photo (JPEG or PNG) <input id="photo" type="file" accept="image/jpeg,image/png" /></label><br />
+      <label><input id="consent" type="checkbox" /> Allow a cloud second look (the photo leaves this computer)</label><br />
+      <button id="run">Check photo</button>
+    </fieldset>
+
+    <h2>Verdict</h2>
+    <p>Final: <span id="final">—</span> · source: <span class="src" id="source">—</span> · route: <span id="route">—</span></p>
+    <pre id="out"></pre>
+    <h2>Log</h2>
+    <pre id="log"></pre>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
