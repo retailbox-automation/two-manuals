@@ -1,0 +1,153 @@
+{
+  "about": "Token counts measured by lane CT2411-TM1 on 2026-11-24 (Chrome Beta 159.0.8154.13, Mac mini, 5 frames x 5 repeats) with session.measureContextUsage([{role:'user',content:[{type:'image',value:<JPEG blob>}]}]). Source: docs/core/two-manuals/results/fingerprint-{gemma4,nano3}.json in the hackathon project. Frame names and images are not included; only width, height and the counts.",
+  "models": {
+    "gemma4": {
+      "measured_at": "2026-11-24T05:34:48Z",
+      "repeats": 5,
+      "context_window": 9216,
+      "text_tokens": [
+        21,
+        21,
+        21,
+        21,
+        21
+      ],
+      "frames": [
+        {
+          "frame": 1,
+          "width": 960,
+          "height": 734,
+          "image_tokens": [
+            274,
+            274,
+            274,
+            274,
+            274
+          ]
+        },
+        {
+          "frame": 2,
+          "width": 960,
+          "height": 540,
+          "image_tokens": [
+            272,
+            272,
+            272,
+            272,
+            272
+          ]
+        },
+        {
+          "frame": 3,
+          "width": 960,
+          "height": 540,
+          "image_tokens": [
+            272,
+            272,
+            272,
+            272,
+            272
+          ]
+        },
+        {
+          "frame": 4,
+          "width": 960,
+          "height": 540,
+          "image_tokens": [
+            272,
+            272,
+            272,
+            272,
+            272
+          ]
+        },
+        {
+          "frame": 5,
+          "width": 960,
+          "height": 540,
+          "image_tokens": [
+            272,
+            272,
+            272,
+            272,
+            272
+          ]
+        }
+      ]
+    },
+    "v3nano": {
+      "measured_at": "2026-11-24T05:54:30Z",
+      "repeats": 5,
+      "context_window": 9216,
+      "text_tokens": [
+        21,
+        21,
+        21,
+        21,
+        21
+      ],
+      "frames": [
+        {
+          "frame": 1,
+          "width": 960,
+          "height": 734,
+          "image_tokens": [
+            263,
+            263,
+            263,
+            263,
+            263
+          ]
+        },
+        {
+          "frame": 2,
+          "width": 960,
+          "height": 540,
+          "image_tokens": [
+            263,
+            263,
+            263,
+            263,
+            263
+          ]
+        },
+        {
+          "frame": 3,
+          "width": 960,
+          "height": 540,
+          "image_tokens": [
+            263,
+            263,
+            263,
+            263,
+            263
+          ]
+        },
+        {
+          "frame": 4,
+          "width": 960,
+          "height": 540,
+          "image_tokens": [
+            263,
+            263,
+            263,
+            263,
+            263
+          ]
+        },
+        {
+          "frame": 5,
+          "width": 960,
+          "height": 540,
+          "image_tokens": [
+            263,
+            263,
+            263,
+            263,
+            263
+          ]
+        }
+      ]
+    }
+  }
+}

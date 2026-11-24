@@ -1,7 +1,8 @@
 /**
- * Step lock, in code (not in a prompt): the next check opens only after a photo whose final
- * verdict is SHOWN. NOT_SHOWN asks for a retake; UNSURE offers a cloud second look or a
- * certified technician; a safety check waiting for its second look stays locked.
+ * Step lock, in code (not in a prompt): the next check opens only after a photo whose CLOUD
+ * verdict is SHOWN. NOT_SHOWN asks for a retake; UNSURE offers a certified technician; a check
+ * waiting for its cloud verdict (no consent, offline, cloud error) stays locked. A device hint
+ * never opens a step, even if a result carried one as `final` (second guard behind router.ts).
  * Pure reducer — no I/O, no timers — so every rule is unit-tested.
  */
 import type { RouteResult } from '../device/router';
@@ -12,7 +13,7 @@ export type StepStatus =
   | 'checking'
   | 'retake'
   | 'unsure'
-  | 'awaiting_second_look'
+  | 'awaiting_cloud'
   | 'shown'
   | 'technician';
 
@@ -70,14 +71,16 @@ function withStep(s: FlowState, patch: Partial<StepState>, notice: Notice | null
 }
 
 function statusFor(r: RouteResult): StepStatus {
-  if (r.final.result === 'SHOWN') return 'shown';
-  if (r.final.result === 'NOT_SHOWN') return 'retake';
-  return r.pending === 'second_look' ? 'awaiting_second_look' : 'unsure';
+  const v = r.final;
+  if (!v || v.source !== 'cloud') return 'awaiting_cloud';
+  if (v.result === 'SHOWN') return 'shown';
+  if (v.result === 'NOT_SHOWN') return 'retake';
+  return 'unsure';
 }
 
-const PHOTO_OK: StepStatus[] = ['waiting_photo', 'retake', 'unsure', 'awaiting_second_look'];
-const RESULT_OK: StepStatus[] = ['checking', 'unsure', 'awaiting_second_look'];
-const HANDOFF_OK: StepStatus[] = ['retake', 'unsure', 'awaiting_second_look'];
+const PHOTO_OK: StepStatus[] = ['waiting_photo', 'retake', 'unsure', 'awaiting_cloud'];
+const RESULT_OK: StepStatus[] = ['checking', 'unsure', 'awaiting_cloud'];
+const HANDOFF_OK: StepStatus[] = ['retake', 'unsure', 'awaiting_cloud'];
 
 export function reduce(s: FlowState, e: FlowEvent): FlowState {
   const step = current(s);
@@ -89,7 +92,8 @@ export function reduce(s: FlowState, e: FlowEvent): FlowState {
       return withStep(s, { status: 'checking', attempts: step.attempts + 1 });
 
     case 'result':
-      if (e.checkId !== step.checkId || e.result.final.check_id !== step.checkId) return s;
+      if (e.checkId !== step.checkId || e.result.check_id !== step.checkId) return s;
+      if (e.result.final && e.result.final.check_id !== step.checkId) return s;
       if (e.attempt !== step.attempts || !RESULT_OK.includes(step.status)) return s;
       return withStep(s, { status: statusFor(e.result), last: e.result });
 

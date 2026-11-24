@@ -12,35 +12,28 @@
         "value": "gemini-3.5-flash-lite"
       },
       "valueType": "STRING",
-      "description": "Cloud model for the second look at a photo (ONLY_IN_CLOUD, only with consent)."
+      "description": "Cloud model that gives the verdict on every photo check (ONLY_IN_CLOUD, only with consent)."
     },
     "device_approach": {
       "defaultValue": {
-        "value": "B"
+        "value": "A"
       },
       "valueType": "STRING",
-      "description": "On-device prompt: A = enum directly, B = describe parts then decide. Set from the TM-L1 measurement."
+      "description": "On-device hint prompt: A = enum directly (TM-L1: 0.9 s on Gemma 4), B = describe parts then decide. The hint never decides."
     },
-    "unsure_to_cloud": {
+    "device_fp_gemma4": {
       "defaultValue": {
-        "value": "true"
+        "value": "272,274"
       },
-      "valueType": "BOOLEAN",
-      "description": "Device UNSURE goes to a cloud second look (with consent)."
+      "valueType": "STRING",
+      "description": "Token counts of the reference image that mean Gemma 4 (TM-L1: 272 at 960x540, 274 at 960x734). Comma-separated."
     },
-    "safety_second_look": {
+    "device_fp_v3nano": {
       "defaultValue": {
-        "value": "true"
+        "value": "263"
       },
-      "valueType": "BOOLEAN",
-      "description": "Checks with safety_tag need a cloud second look before they pass."
-    },
-    "second_look_all_shown": {
-      "defaultValue": {
-        "value": "false"
-      },
-      "valueType": "BOOLEAN",
-      "description": "Every device SHOWN gets a cloud second look (TM-L1 route P3). Set from the measurement."
+      "valueType": "STRING",
+      "description": "Token counts of the reference image that mean Nano v3, Chrome's default model (TM-L1: 263). Comma-separated."
     },
     "device_timeout_ms": {
       "defaultValue": {

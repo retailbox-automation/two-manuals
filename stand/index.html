@@ -19,6 +19,7 @@
     <fieldset>
       <legend>On-device model</legend>
       <p>Status: <span id="status">?</span></p>
+      <p id="banner"></p>
       <button id="start">Start on-device model</button>
       <span id="progress"></span>
     </fieldset>
@@ -27,12 +28,13 @@
       <legend>Photo check</legend>
       <label>Check <select id="check"></select></label><br />
       <label>Photo (JPEG or PNG) <input id="photo" type="file" accept="image/jpeg,image/png" /></label><br />
-      <label><input id="consent" type="checkbox" /> Allow a cloud second look (the photo leaves this computer)</label><br />
+      <label><input id="consent" type="checkbox" /> Allow the cloud to check this photo (the photo leaves this computer)</label><br />
       <button id="run">Check photo</button>
     </fieldset>
 
     <h2>Verdict</h2>
-    <p>Final: <span id="final">—</span> · source: <span class="src" id="source">—</span> · route: <span id="route">—</span></p>
+    <p>Hint (device, never decides): <span id="hint">—</span></p>
+    <p>Verdict: <span id="final">—</span> · source: <span class="src" id="source">—</span> · route: <span id="route">—</span></p>
     <pre id="out"></pre>
     <h2>Log</h2>
     <pre id="log"></pre>

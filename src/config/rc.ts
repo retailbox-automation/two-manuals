@@ -5,19 +5,17 @@
 export const RC_DEFAULTS = {
   /** Cloud model that reads the two manual sections and writes the pack. */
   pack_model: 'gemini-3.5-flash-lite',
-  /** Cloud model for the second look at a photo. */
+  /** Cloud model that gives the verdict on every photo check (route (c) of TM-L1). */
   cloud_check_model: 'gemini-3.5-flash-lite',
   /**
-   * On-device prompt: "A" asks for the enum directly; "B" first describes the parts the photo
-   * must show, then decides. Provisional "B" until the TM-L1 measurement picks the default.
+   * On-device HINT prompt (the hint never decides): "A" asks for the enum directly (TM-L1:
+   * 0.9 s median on Gemma 4); "B" first describes the parts the photo must show, then decides.
    */
-  device_approach: 'B',
-  /** Device UNSURE → cloud second look (only with the user's consent). */
-  unsure_to_cloud: 'true',
-  /** Checks with safety_tag need a cloud second look before they pass. */
-  safety_second_look: 'true',
-  /** Every device SHOWN gets a cloud second look (TM-L1 route P3). Off by default; set from the measurement. */
-  second_look_all_shown: 'false',
+  device_approach: 'A',
+  /** Token counts of the 960×540 reference image that mean Gemma 4 (TM-L1: 272; 274 at 960×734). */
+  device_fp_gemma4: '272,274',
+  /** Token counts of the reference image that mean Nano v3, Chrome's default model (TM-L1: 263). */
+  device_fp_v3nano: '263',
   device_timeout_ms: '60000',
   cloud_timeout_ms: '60000',
   pack_min_checks: '5',
@@ -33,9 +31,8 @@ export interface AppConfig {
   packModel: string;
   cloudCheckModel: string;
   deviceApproach: DeviceApproach;
-  unsureToCloud: boolean;
-  safetySecondLook: boolean;
-  secondLookAllShown: boolean;
+  /** Reference-image token counts per on-device model (modelFingerprint.ts). */
+  fingerprint: { gemma4: number[]; v3nano: number[] };
   deviceTimeoutMs: number;
   cloudTimeoutMs: number;
   packMinChecks: number;
@@ -51,10 +48,12 @@ function str(get: RcGetter, key: RcKey): string {
   return v ? v : RC_DEFAULTS[key];
 }
 
-function bool(get: RcGetter, key: RcKey): boolean {
-  const v = get(key)?.trim().toLowerCase();
-  if (v === 'true' || v === 'false') return v === 'true';
-  return RC_DEFAULTS[key] === 'true';
+/** Comma-separated positive integers; anything malformed falls back to the default list. */
+function intList(get: RcGetter, key: RcKey): number[] {
+  const parse = (raw: string) => raw.split(',').map((x) => x.trim());
+  const parts = parse(get(key)?.trim() || RC_DEFAULTS[key]);
+  const ok = parts.length > 0 && parts.every((x) => /^\d{1,6}$/.test(x) && Number(x) > 0);
+  return (ok ? parts : parse(RC_DEFAULTS[key])).map(Number);
 }
 
 function int(get: RcGetter, key: RcKey, min: number, max: number): number {
@@ -74,9 +73,7 @@ export function readAppConfig(get: RcGetter): AppConfig {
     packModel: str(get, 'pack_model'),
     cloudCheckModel: str(get, 'cloud_check_model'),
     deviceApproach: approach === 'A' || approach === 'B' ? approach : (RC_DEFAULTS.device_approach as DeviceApproach),
-    unsureToCloud: bool(get, 'unsure_to_cloud'),
-    safetySecondLook: bool(get, 'safety_second_look'),
-    secondLookAllShown: bool(get, 'second_look_all_shown'),
+    fingerprint: { gemma4: intList(get, 'device_fp_gemma4'), v3nano: intList(get, 'device_fp_v3nano') },
     deviceTimeoutMs: int(get, 'device_timeout_ms', 1000, 600_000),
     cloudTimeoutMs: int(get, 'cloud_timeout_ms', 1000, 600_000),
     packMinChecks,

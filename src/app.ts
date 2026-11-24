@@ -12,7 +12,8 @@ import {
   type PackLookup,
 } from './cloud/packCache';
 import { createCloudChecker } from './cloud/cloudChecker';
-import { createDeviceChecker, getDeviceStatus, type DeviceChecker, type LanguageModelLike } from './device/photoCheck';
+import { createDeviceChecker, getDeviceStatus, type DeviceChecker } from './device/photoCheck';
+import { detectDeviceModel, type DeviceModelInfo, type LanguageModelApi } from './device/modelFingerprint';
 import { createRouter, type Router } from './device/router';
 import { cloudCheckModel, deviceModel, packModel } from './firebase/models';
 import type { Services } from './firebase/init';
@@ -21,14 +22,16 @@ export interface TwoManuals {
   services: Services;
   device: DeviceChecker;
   router: Router;
-  deviceStatus: () => ReturnType<typeof getDeviceStatus>;
+  /** Which on-device model this browser has; decides whether the hint is shown (Gemma 4 only). */
+  deviceModel: () => Promise<DeviceModelInfo>;
   getPack(req: PackRequest): Promise<PackLookup & { dropped?: Array<{ id: string; why: string }> }>;
 }
 
 export function createTwoManuals(services: Services): TwoManuals {
   const { ai, config, db, uid } = services;
-  const lm = (globalThis as { LanguageModel?: LanguageModelLike }).LanguageModel;
+  const lm = (globalThis as { LanguageModel?: LanguageModelApi }).LanguageModel;
   const deviceStatus = () => getDeviceStatus(lm);
+  const identifyDeviceModel = () => detectDeviceModel(lm, config.fingerprint);
 
   const device = createDeviceChecker({
     decide: deviceModel(ai, true),
@@ -38,7 +41,11 @@ export function createTwoManuals(services: Services): TwoManuals {
     status: deviceStatus,
   });
   const cloud = createCloudChecker({ model: cloudCheckModel(ai, config.cloudCheckModel), timeoutMs: config.cloudTimeoutMs });
-  const router = createRouter({ device, cloud, config });
+  const router = createRouter({
+    device,
+    cloud,
+    isOnline: () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false),
+  });
   // Shared packs (prebuilt by an admin tool) are read-only; the user's own packs live under users/{uid}.
   const cache = uid
     ? new TwoLevelPackCache(
@@ -51,7 +58,7 @@ export function createTwoManuals(services: Services): TwoManuals {
     services,
     device,
     router,
-    deviceStatus,
+    deviceModel: identifyDeviceModel,
     async getPack(req) {
       let dropped: Array<{ id: string; why: string }> | undefined;
       const key = packKey(req.seat, req.car, req.facts);

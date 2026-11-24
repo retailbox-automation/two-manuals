@@ -1,52 +1,85 @@
 /**
- * Hybrid routing of one photo check: device first, cloud only when it adds something and the
- * user agreed to send the photo.
+ * Route (c) of the TM-L1 measurement: the on-device model gives an instant HINT, the cloud
+ * gives the VERDICT on every check. The device never decides — not for safety checks, not for
+ * plain ones, not when the cloud is unreachable.
  *
- *   device NOT_SHOWN               → retake (no cloud: a false "not shown" only costs a photo)
- *   device UNSURE                  → cloud second look if unsure_to_cloud and consent, else technician
- *   device SHOWN, plain check      → passes (or the safety path below if second_look_all_shown)
- *   device SHOWN, safety_tag check → cloud second look if safety_second_look; both SHOWN → passes,
- *                                    cloud disagrees → UNSURE + technician, no consent / cloud
- *                                    unreachable → held ("pending second look"), not passed
- *   no on-device model             → cloud only with consent, else the device error goes to the UI
+ *   consent + online      → cloud verdict; the device hint runs in parallel when its model is
+ *                           good enough to show (Gemma 4, see modelFingerprint.ts)
+ *   no consent            → no verdict, the step stays locked (pending cloud_verdict, no_consent);
+ *                           the photo is not sent
+ *   offline / cloud error → no verdict, the step stays locked until retryCloud() succeeds
+ *   cloud UNSURE          → offer a certified technician
+ *
+ * Why: in TM-L1 Chrome's default model (Nano v3) said "shown" for most photos that did not show
+ * the part, and Gemma 4 missed most photos that did; only the cloud was usable as a verdict.
  */
 import { DeviceModelError, type PhotoInput } from './photoCheck';
+import type { DeviceModelInfo } from './modelFingerprint';
 import type { CloudChecker } from '../cloud/cloudChecker';
-import type { AppConfig } from '../config/rc';
 import type { Check, Verdict } from '../schema';
 
 export interface DeviceVerdictSource {
   check(check: Check, photo: PhotoInput): Promise<Verdict>;
 }
 
-export interface RouteOptions {
-  /** The user agreed that this photo may leave the device. */
-  cloudConsent: boolean;
+/**
+ * Slot for the "phone as a filter" idea that lane CT2411-TMPH is measuring: a local model that
+ * could keep some photos away from the cloud. NOT WIRED: the router never calls it, and there is
+ * no Remote Config key for it, until that decision is recorded. Until then every photo the user
+ * agreed to send goes to the cloud for its verdict.
+ */
+export interface PreCloudFilter {
+  screen(check: Check, photo: PhotoInput): Promise<{ skipCloud: false } | { skipCloud: true; reason: string }>;
 }
+
+export interface RouteOptions {
+  /** The user agreed that this photo may leave the device. Without it there is no verdict. */
+  cloudConsent: boolean;
+  /** What on-device model this browser has; the hint runs only when `device.showHint`. */
+  device: Pick<DeviceModelInfo, 'showHint'>;
+  /** Called as soon as the device hint is ready (usually before the cloud verdict). */
+  onHint?: (hint: Verdict) => void;
+}
+
+export type HeldReason = 'no_consent' | 'offline' | 'cloud_error';
 
 export interface RouteResult {
-  final: Verdict;
-  /** Fingerprint of the photo these verdicts are about (a second look must use the same photo). */
+  check_id: string;
+  /** The verdict. Always from the cloud; null while the check waits for the cloud. */
+  final: Verdict | null;
+  /** The on-device hint, shown while waiting. Never opens a step. */
+  hint: Verdict | null;
+  /** Why there is no hint (model not shown, device error code, or "late"). */
+  hintError?: string;
+  /** Fingerprint of the photo these verdicts are about (a retry must use the same photo). */
   photoKey: string;
-  /** Every model verdict in order (device first). */
+  /** Every model verdict in order (hint first, then the cloud). */
   steps: Verdict[];
-  route: 'device' | 'device+cloud' | 'cloud';
-  /** A safety check the device saw as SHOWN that still waits for its cloud second look. */
-  pending: 'second_look' | null;
-  /** Why the step is held: the user did not agree to the cloud, or the cloud call failed. */
-  heldReason?: 'no_consent' | 'cloud_error';
-  /** Device and cloud read the photo differently. */
-  disagreement: boolean;
-  /** Suggest sending this check to a certified technician. */
-  handoff: boolean;
+  route: 'cloud' | 'device+cloud' | 'device' | 'none';
+  /** The check waits for its cloud verdict. */
+  pending: 'cloud_verdict' | null;
+  heldReason?: HeldReason;
   cloudError?: string;
+  /** Hint and cloud read the photo differently (the cloud counts). */
+  disagreement: boolean;
+  /** Suggest sending this check to a certified technician (the cloud was unsure). */
+  handoff: boolean;
 }
 
-const NO_DEVICE_MODEL = new Set(['no_api', 'unavailable', 'unresponsive']);
-const DEVICE_FAILURE_AS_UNSURE = new Set(['timeout', 'inference_failed']);
+export interface Router {
+  check(check: Check, photo: PhotoInput, opts: RouteOptions): Promise<RouteResult>;
+  /**
+   * Asks the cloud again for a check that is waiting (offline, cloud error, or consent given
+   * later). Returns `prev` unchanged without consent, or when the check or photo differ.
+   */
+  retryCloud(check: Check, photo: PhotoInput, prev: RouteResult, opts: RouteOptions): Promise<RouteResult>;
+}
 
-function errText(e: unknown): string {
-  return e instanceof Error ? e.message : String(e);
+export interface RouterDeps {
+  device: DeviceVerdictSource;
+  cloud: CloudChecker;
+  /** Network state; default: assume online and let the cloud call fail. */
+  isOnline?: () => boolean;
 }
 
 /** Cheap photo fingerprint (length + FNV-1a over the base64 text); not a security hash. */
@@ -60,114 +93,101 @@ export function photoKey(photo: PhotoInput): string {
   return `${photo.mimeType}:${s.length}:${h.toString(16)}`;
 }
 
-export interface Router {
-  check(check: Check, photo: PhotoInput, opts: RouteOptions): Promise<RouteResult>;
-  /**
-   * Runs the held cloud second look for a safety check. Returns `held` unchanged when the user
-   * has not agreed, or when the check or the photo is not the one the device looked at.
-   */
-  secondLook(check: Check, photo: PhotoInput, held: RouteResult, opts: RouteOptions): Promise<RouteResult>;
+function errText(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
 }
 
-export function createRouter(deps: { device: DeviceVerdictSource; cloud: CloudChecker; config: AppConfig }): Router {
-  const { device, cloud, config } = deps;
+type HintOutcome = { hint: Verdict | null; hintError?: string };
+const LATE: HintOutcome = { hint: null, hintError: 'late' };
 
-  const result = (key: string, final: Verdict, steps: Verdict[], over: Partial<RouteResult> = {}): RouteResult => ({
-    final,
-    photoKey: key,
-    steps,
-    route: steps.some((s) => s.source === 'device') ? (steps.length > 1 ? 'device+cloud' : 'device') : 'cloud',
-    pending: null,
-    disagreement: false,
-    handoff: false,
-    ...over,
-  });
+export function createRouter(deps: RouterDeps): Router {
+  const { device, cloud } = deps;
+  const online = deps.isOnline ?? (() => true);
 
-  const held = (key: string, dev: Verdict, cloudError?: string): RouteResult =>
-    result(
-      key,
-      { ...dev, result: 'UNSURE', reason: 'Waiting for a cloud second look before this check counts.' },
-      [dev],
-      cloudError
-        ? { pending: 'second_look', heldReason: 'cloud_error', cloudError }
-        : { pending: 'second_look', heldReason: 'no_consent' },
+  /** Runs the device for a hint only. Errors become `hintError`; nothing here can be a verdict. */
+  function startHint(check: Check, photo: PhotoInput, opts: RouteOptions): Promise<HintOutcome> {
+    if (!opts.device.showHint) return Promise.resolve({ hint: null, hintError: 'model_not_shown' });
+    return device.check(check, photo).then(
+      (v): HintOutcome => {
+        if (v.source !== 'device' || v.check_id !== check.id) return { hint: null, hintError: 'not_from_device' };
+        return { hint: v };
+      },
+      (e): HintOutcome => ({ hint: null, hintError: e instanceof DeviceModelError ? e.code : 'inference_failed' }),
     );
+  }
 
-  async function confirmSafety(key: string, check: Check, photo: PhotoInput, dev: Verdict): Promise<RouteResult> {
-    let cv: Verdict;
+  function build(
+    check: Check,
+    key: string,
+    h: HintOutcome,
+    cv: Verdict | null,
+    held?: { reason: HeldReason; cloudError?: string },
+  ): RouteResult {
+    const steps = [h.hint, cv].filter((v): v is Verdict => v !== null);
+    const route = h.hint && cv ? 'device+cloud' : cv ? 'cloud' : h.hint ? 'device' : 'none';
+    return {
+      check_id: check.id,
+      // The only two values a verdict can take: a cloud verdict, or nothing yet.
+      final: cv,
+      hint: h.hint,
+      ...(h.hintError ? { hintError: h.hintError } : {}),
+      photoKey: key,
+      steps,
+      route,
+      pending: cv ? null : 'cloud_verdict',
+      ...(held ? { heldReason: held.reason } : {}),
+      ...(held?.cloudError ? { cloudError: held.cloudError } : {}),
+      disagreement: !!(h.hint && cv && h.hint.result !== cv.result),
+      handoff: cv?.result === 'UNSURE',
+    };
+  }
+
+  /** Cloud verdict for one photo, or the reason there is none. */
+  async function askCloud(check: Check, photo: PhotoInput): Promise<{ cv: Verdict } | { held: HeldReason; cloudError?: string }> {
+    if (!online()) return { held: 'offline' };
+    // PreCloudFilter (CT2411-TMPH) would run here, before the photo leaves; not wired.
     try {
-      cv = await cloud.check(check, photo);
+      const v = await cloud.check(check, photo);
+      if (v.source !== 'cloud' || v.check_id !== check.id) return { held: 'cloud_error', cloudError: 'answer did not come from the cloud' };
+      return { cv: v };
     } catch (e) {
-      return held(key, dev, errText(e));
+      return { held: 'cloud_error', cloudError: errText(e) };
     }
-    if (cv.result === 'SHOWN') return result(key, cv, [dev, cv]);
-    return result(
-      key,
-      { ...cv, result: 'UNSURE', reason: 'The phone and the cloud read this photo differently.' },
-      [dev, cv],
-      { disagreement: true, handoff: true },
-    );
   }
 
   return {
     async check(check, photo, opts) {
       const key = photoKey(photo);
-      let dev: Verdict;
-      try {
-        dev = await device.check(check, photo);
-      } catch (e) {
-        if (e instanceof DeviceModelError && NO_DEVICE_MODEL.has(e.code) && opts.cloudConsent) {
-          try {
-            const cv = await cloud.check(check, photo);
-            return result(key, cv, [cv], { handoff: cv.result === 'UNSURE' });
-          } catch (ce) {
-            const failed: Verdict = {
-              check_id: check.id,
-              result: 'UNSURE',
-              reason: 'No on-device model, and the cloud check failed.',
-              source: 'cloud',
-              model: config.cloudCheckModel,
-            };
-            return result(key, failed, [], { route: 'cloud', handoff: true, cloudError: errText(ce) });
-          }
-        }
-        if (e instanceof DeviceModelError && DEVICE_FAILURE_AS_UNSURE.has(e.code)) {
-          dev = {
-            check_id: check.id,
-            result: 'UNSURE',
-            reason: `On-device check failed: ${e.code}.`,
-            source: 'device',
-            model: 'chrome-prompt-api',
-          };
-        } else {
-          throw e;
-        }
+      let settled = false;
+      const hintP = startHint(check, photo, opts).then((h) => {
+        if (h.hint && !settled) opts.onHint?.(h.hint);
+        return h;
+      });
+
+      if (!opts.cloudConsent) {
+        const h = await hintP;
+        settled = true;
+        return build(check, key, h, null, { reason: 'no_consent' });
       }
 
-      if (dev.result === 'NOT_SHOWN') return result(key, dev, [dev]);
-
-      if (dev.result === 'UNSURE') {
-        if (!config.unsureToCloud || !opts.cloudConsent) return result(key, dev, [dev], { handoff: true });
-        try {
-          const cv = await cloud.check(check, photo);
-          return result(key, cv, [dev, cv], { handoff: cv.result === 'UNSURE' });
-        } catch (e) {
-          return result(key, dev, [dev], { handoff: true, cloudError: errText(e) });
-        }
-      }
-
-      // device SHOWN
-      const needsSecondLook = (check.safety_tag && config.safetySecondLook) || config.secondLookAllShown;
-      if (!needsSecondLook) return result(key, dev, [dev]);
-      if (!opts.cloudConsent) return held(key, dev);
-      return confirmSafety(key, check, photo, dev);
+      const cloudP = askCloud(check, photo);
+      // Take the hint if it is ready by the time the cloud answers; never hold the verdict for it.
+      const h = await Promise.race([hintP, cloudP.then(() => LATE)]);
+      const c = await cloudP;
+      settled = true;
+      if ('cv' in c) return build(check, key, h, c.cv);
+      // No verdict: the hint is all there is to show, so wait for it.
+      const hint = h === LATE ? await hintP : h;
+      return build(check, key, hint, null, { reason: c.held, cloudError: c.cloudError });
     },
 
-    async secondLook(check, photo, prev, opts) {
-      const dev = prev.steps[0];
-      if (prev.pending !== 'second_look' || !dev || !opts.cloudConsent) return prev;
-      if (dev.check_id !== check.id || photoKey(photo) !== prev.photoKey) return prev;
-      return confirmSafety(prev.photoKey, check, photo, dev);
+    async retryCloud(check, photo, prev, opts) {
+      if (prev.pending !== 'cloud_verdict' || !opts.cloudConsent) return prev;
+      if (prev.check_id !== check.id || photoKey(photo) !== prev.photoKey) return prev;
+      const h: HintOutcome = { hint: prev.hint, ...(prev.hintError ? { hintError: prev.hintError } : {}) };
+      const c = await askCloud(check, photo);
+      if ('cv' in c) return build(check, prev.photoKey, h, c.cv);
+      return build(check, prev.photoKey, h, null, { reason: c.held, cloudError: c.cloudError });
     },
   };
 }

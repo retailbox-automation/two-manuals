@@ -2,6 +2,7 @@
 import { initFirebase } from '../src/firebase/init';
 import { createTwoManuals } from '../src/app';
 import { DeviceModelError, type PhotoInput } from '../src/device/photoCheck';
+import type { DeviceModelInfo } from '../src/device/modelFingerprint';
 import { SAMPLE_PACK } from './samplePack';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -27,8 +28,11 @@ async function main() {
   const sel = $<HTMLSelectElement>('check');
   for (const c of SAMPLE_PACK.checks) sel.add(new Option(`${c.id}${c.safety_tag ? ' [safety]' : ''}`, c.id));
 
+  let model: DeviceModelInfo = await tm.deviceModel();
   const refresh = async () => {
-    $('status').textContent = await tm.deviceStatus();
+    model = await tm.deviceModel();
+    $('status').textContent = `${model.status} · model ${model.kind} · tokens ${model.tokens ?? '—'} · hint ${model.showHint ? 'on' : 'off'}`;
+    $('banner').textContent = model.flagBanner ? services.strings.deviceEnableGemma4 : '';
   };
   await refresh();
 
@@ -47,14 +51,21 @@ async function main() {
     const check = SAMPLE_PACK.checks.find((c) => c.id === sel.value);
     if (!file || !check) return log('pick a check and a photo');
     const t0 = performance.now();
+    $('hint').textContent = '—';
     try {
       const photo = await fileToPhoto(file);
-      const r = await tm.router.check(check, photo, { cloudConsent: $<HTMLInputElement>('consent').checked });
-      $('final').textContent = r.final.result;
-      $('source').textContent = r.final.source;
-      $('route').textContent = r.route + (r.pending ? ` (pending ${r.pending})` : '');
+      const r = await tm.router.check(check, photo, {
+        cloudConsent: $<HTMLInputElement>('consent').checked,
+        device: model,
+        onHint: (h) => {
+          $('hint').textContent = `${h.result} (${Math.round(performance.now() - t0)} ms)`;
+        },
+      });
+      $('final').textContent = r.final ? r.final.result : `waiting for the cloud (${r.heldReason ?? '?'})`;
+      $('source').textContent = r.final ? r.final.source : '—';
+      $('route').textContent = r.route + (r.hintError ? ` · hint: ${r.hintError}` : '');
       $('out').textContent = JSON.stringify(r, null, 2);
-      log(`${check.id}: ${r.final.result} via ${r.route} in ${Math.round(performance.now() - t0)} ms`);
+      log(`${check.id}: ${r.final?.result ?? 'pending'} via ${r.route} in ${Math.round(performance.now() - t0)} ms`);
     } catch (e) {
       log(`check failed: ${e instanceof DeviceModelError ? `${e.code} — ${e.message}` : String(e)}`);
     }

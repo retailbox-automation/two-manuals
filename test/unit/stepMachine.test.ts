@@ -16,7 +16,7 @@ const pack: Pack = {
   })),
 };
 
-const verdict = (check_id: string, result: Verdict['result'], source: Verdict['source'] = 'device'): Verdict => ({
+const verdict = (check_id: string, result: Verdict['result'], source: Verdict['source'] = 'cloud'): Verdict => ({
   check_id,
   result,
   reason: `r ${result}`,
@@ -24,10 +24,12 @@ const verdict = (check_id: string, result: Verdict['result'], source: Verdict['s
   model: 'm',
 });
 const routed = (check_id: string, result: Verdict['result'], over: Partial<RouteResult> = {}): RouteResult => ({
+  check_id,
   final: verdict(check_id, result),
+  hint: null,
   photoKey: 'image/jpeg:4:abc',
   steps: [verdict(check_id, result)],
-  route: 'device',
+  route: 'cloud',
   pending: null,
   disagreement: false,
   handoff: result === 'UNSURE',
@@ -69,11 +71,25 @@ describe('step machine', () => {
     expect(after.notice).toBe('locked');
   });
 
-  it('a safety check held for a second look keeps the lock', () => {
-    const s = photoAndResult(createFlow(pack), 'UNSURE', { pending: 'second_look', handoff: false });
-    expect(current(s)!.status).toBe('awaiting_second_look');
+  it('a check waiting for its cloud verdict keeps the lock', () => {
+    const s = photoAndResult(createFlow(pack), 'UNSURE', { final: null, pending: 'cloud_verdict', heldReason: 'offline', handoff: false });
+    expect(current(s)!.status).toBe('awaiting_cloud');
     expect(canAdvance(s)).toBe(false);
     expect(reduce(s, { type: 'next' }).index).toBe(0);
+  });
+
+  it('a device SHOWN never opens the lock, even if it arrives as `final`', () => {
+    const fromDevice = verdict('a', 'SHOWN', 'device');
+    const s = photoAndResult(createFlow(pack), 'SHOWN', { final: fromDevice, steps: [fromDevice], route: 'device' });
+    expect(current(s)!.status).toBe('awaiting_cloud');
+    expect(canAdvance(s)).toBe(false);
+  });
+
+  it('a hint alone (no verdict yet) never opens the lock', () => {
+    const hint = verdict('a', 'SHOWN', 'device');
+    const s = photoAndResult(createFlow(pack), 'SHOWN', { final: null, hint, steps: [hint], route: 'device', pending: 'cloud_verdict' });
+    expect(current(s)!.status).toBe('awaiting_cloud');
+    expect(canAdvance(s)).toBe(false);
   });
 
   it('only SHOWN opens the next check', () => {
@@ -106,6 +122,8 @@ describe('step machine', () => {
     const before = s;
     s = reduce(s, { type: 'result', checkId: 'a', attempt: 1, result: routed('b', 'SHOWN') });
     expect(s).toBe(before);
+    s = reduce(s, { type: 'result', checkId: 'a', attempt: 1, result: { ...routed('a', 'SHOWN'), final: verdict('b', 'SHOWN') } });
+    expect(s).toBe(before);
   });
 
   it('a result without a photo first is ignored', () => {
@@ -114,8 +132,8 @@ describe('step machine', () => {
   });
 
   it('a late result from an earlier photo cannot open the lock after a retake', async () => {
-    // photo 1 is held for a second look; the parent retakes (photo 2); photo 1's late SHOWN arrives
-    let s = photoAndResult(createFlow(pack), 'UNSURE', { pending: 'second_look', handoff: false });
+    // photo 1 waits for the cloud; the parent retakes (photo 2); photo 1's late SHOWN arrives
+    let s = photoAndResult(createFlow(pack), 'UNSURE', { final: null, pending: 'cloud_verdict', handoff: false });
     s = reduce(s, { type: 'photo_taken', checkId: 'a' }); // attempt 2
     const late = reduce(s, { type: 'result', checkId: 'a', attempt: 1, result: routed('a', 'SHOWN') });
     expect(late).toBe(s);
@@ -146,8 +164,8 @@ describe('step machine', () => {
     expect(s.notice).toBe('locked');
   });
 
-  it('a held safety check opens once the second look confirms it', () => {
-    let s = photoAndResult(createFlow(pack), 'UNSURE', { pending: 'second_look', handoff: false });
+  it('a waiting check opens once the cloud verdict (retryCloud) says SHOWN', () => {
+    let s = photoAndResult(createFlow(pack), 'UNSURE', { final: null, pending: 'cloud_verdict', heldReason: 'cloud_error', handoff: false });
     s = reduce(s, { type: 'result', checkId: 'a', attempt: 1, result: routed('a', 'SHOWN', { route: 'device+cloud' }) });
     expect(canAdvance(s)).toBe(true);
   });
@@ -161,7 +179,7 @@ describe('technician pack', () => {
     expect(tp.seat).toBe('demo-seat');
     expect(tp.items).toHaveLength(3);
     expect(tp.items[0]).toMatchObject({ check_id: 'a', status: 'technician', seat_page: 40, car_page: 70 });
-    expect(tp.items[0]!.verdicts[0]).toMatchObject({ result: 'UNSURE', source: 'device' });
+    expect(tp.items[0]!.verdicts[0]).toMatchObject({ result: 'UNSURE', source: 'cloud' });
     expect(JSON.stringify(tp)).not.toMatch(/base64|inlineData|image\//);
   });
 });
