@@ -62,12 +62,16 @@ describe('step machine', () => {
     const s = photoAndResult(createFlow(pack), 'UNSURE');
     expect(current(s)!.status).toBe('unsure');
     expect(canAdvance(s)).toBe(false);
+    const after = reduce(s, { type: 'next' });
+    expect(after.index).toBe(0);
+    expect(after.notice).toBe('locked');
   });
 
   it('a safety check held for a second look keeps the lock', () => {
     const s = photoAndResult(createFlow(pack), 'UNSURE', { pending: 'second_look', handoff: false });
     expect(current(s)!.status).toBe('awaiting_second_look');
     expect(canAdvance(s)).toBe(false);
+    expect(reduce(s, { type: 'next' }).index).toBe(0);
   });
 
   it('only SHOWN opens the next check', () => {
