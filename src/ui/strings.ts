@@ -1,0 +1,66 @@
+/**
+ * Every text the user reads. Product rule: the app never calls an installation "safe".
+ * It only says what the manuals ask and what the photo shows, and sends the rest to a
+ * certified technician. Tests scan these strings and the whole source tree for the banned words.
+ */
+export const STRINGS = {
+  appTitle: 'Two Manuals',
+  verdictShown: 'The photo shows this.',
+  verdictNotShown: 'The photo does not show this. Adjust and take a new photo.',
+  verdictUnsure: 'The photo is not clear enough to tell.',
+  lockedHint: 'Take a photo that shows this check to open the next one.',
+  askCloud: 'Ask the cloud for a second look',
+  sendToTechnician: 'Send to a certified technician',
+  secondLookPending: 'Waiting for a cloud second look before this check counts.',
+  disagreement: 'The phone and the cloud read this photo differently.',
+  cloudConsentQuestion: 'Send this photo to the cloud for a second look? It leaves this device.',
+  deviceNoApi: 'This browser has no on-device model. Use Chrome on a desktop computer.',
+  deviceUnavailable: 'The on-device model is turned off or not supported on this computer.',
+  deviceDownloadable: 'The on-device model needs a one-time download. Press Start to begin.',
+  deviceDownloading: 'Downloading the on-device model…',
+  deviceTimeout: 'The on-device model took too long. Try again.',
+  unsupportedImage: 'Use a JPEG or PNG photo.',
+  allChecksShown: 'Every check has a photo that shows it. A certified technician can still review the pack.',
+  sourceDevice: 'checked on this device',
+  sourceCloud: 'checked in the cloud',
+  pageRef: 'seat manual p.{seat} · car manual p.{car}',
+} as const;
+
+export type StringKey = keyof typeof STRINGS;
+export type Strings = Record<StringKey, string>;
+
+// "safe", "safely", "safer", "safest", "unsafe" as whole words. "safety" (the manuals'
+// own section name) and unrelated words like "safeguard" are allowed.
+const BANNED = /\b(un)?safe(ly|r|st)?\b/i;
+
+export function findBannedWord(text: string): string | null {
+  const m = BANNED.exec(text);
+  return m ? m[0] : null;
+}
+
+/** Merges a Remote Config JSON override into the built-in strings; bad entries are dropped. */
+export function applyStringsOverride(json: string): Strings {
+  const out: Strings = { ...STRINGS };
+  if (!json.trim()) return out;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(json);
+  } catch {
+    return out;
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return out;
+  for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+    if (!(key in STRINGS) || typeof value !== 'string' || !value.trim()) continue;
+    if (findBannedWord(value)) continue;
+    out[key as StringKey] = value;
+  }
+  return out;
+}
+
+export function formatPageRef(s: Strings, seatPage: number | null, carPage: number | null): string {
+  if (seatPage !== null && carPage !== null) {
+    return s.pageRef.replace('{seat}', String(seatPage)).replace('{car}', String(carPage));
+  }
+  if (seatPage !== null) return `seat manual p.${seatPage}`;
+  return `car manual p.${carPage}`;
+}
