@@ -1,0 +1,55 @@
+rules_version = '2';
+
+// Two Manuals keeps one thing in Firestore: the pack of photo checks built once per
+// "seat × car" pair (packs/{seat}__{car}). No photos, no child data, no names.
+// Packs are read by signed-in (anonymous) users, created once with a validated shape,
+// and never changed or deleted from the client.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Rules evaluate at most 1000 expressions per request, and a pack has up to 7 checks,
+    // so each check is validated with as few expressions as possible:
+    // exact key set = hasOnly + size; string fields by regex length; pages as int or null.
+    function validCheck(c) {
+      return c.size() == 6
+        && c.keys().hasOnly(['id', 'title', 'photo_must_show', 'seat_page', 'car_page', 'safety_tag'])
+        && c.id.matches('^[a-z0-9_-]{1,64}$')
+        && c.title.matches('^[\\s\\S]{1,120}$')
+        && c.photo_must_show.matches('^[\\s\\S]{1,400}$')
+        && (c.seat_page == null || (c.seat_page is int && c.seat_page > 0))
+        && (c.car_page == null || (c.car_page is int && c.car_page > 0))
+        && (c.seat_page != null || c.car_page != null)
+        && c.safety_tag is bool;
+    }
+
+    function checkAt(list, i) {
+      return list.size() <= i || validCheck(list[i]);
+    }
+
+    function validPack(d) {
+      return d.keys().hasAll(['seat', 'car', 'checks', 'model', 'createdBy', 'createdAt'])
+        && d.keys().hasOnly(['seat', 'car', 'checks', 'model', 'createdBy', 'createdAt'])
+        && d.seat is string && d.seat.size() > 0 && d.seat.size() <= 80
+        && d.car is string && d.car.size() > 0 && d.car.size() <= 80
+        && d.model is string && d.model.size() > 0 && d.model.size() <= 80
+        && d.createdBy == request.auth.uid
+        && d.createdAt == request.time
+        && d.checks is list && d.checks.size() >= 1 && d.checks.size() <= 7
+        && checkAt(d.checks, 0) && checkAt(d.checks, 1) && checkAt(d.checks, 2) && checkAt(d.checks, 3)
+        && checkAt(d.checks, 4) && checkAt(d.checks, 5) && checkAt(d.checks, 6);
+    }
+
+    match /packs/{key} {
+      allow get: if request.auth != null;
+      allow list: if false;
+      allow create: if request.auth != null
+        && key.matches('^[a-z0-9-]{1,60}__[a-z0-9-]{1,60}$')
+        && validPack(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

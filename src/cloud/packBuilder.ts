@@ -1,0 +1,204 @@
+/**
+ * Pack builder: the cloud half of Two Manuals. A cloud model (ONLY_IN_CLOUD) reads the
+ * child-seat sections of the two manuals — cut by bookmarks, never the whole manual — and
+ * returns 5–7 photo checks, each with the PDF page it comes from.
+ *
+ * Measured by TM-L1 on 24.11.2026: a 776-page owner's manual in one request timed out (503),
+ * the 20-page "Child safety" section answered correctly in 4.6 s.
+ */
+import { PACK_MAX_CHECKS, parsePack, type Check, type Pack } from '../schema';
+import type { PromptModel, PromptPart } from '../ai/types';
+
+export type ManualKind = 'seat' | 'car';
+
+export interface ManualSection {
+  manual: ManualKind;
+  /** Bookmark title of the section, e.g. "1-2. Child safety". */
+  title: string;
+  /** First and last PDF page of the section in the original manual (1-based, inclusive). */
+  firstPage: number;
+  lastPage: number;
+  content: { kind: 'pdf'; base64: string } | { kind: 'text'; pages: Array<{ page: number; text: string }> };
+}
+
+export interface ChildFacts {
+  childWeightLb?: number;
+  direction?: 'rear' | 'forward';
+  seatPosition?: string;
+}
+
+export interface PackRequest {
+  seat: string;
+  car: string;
+  sections: ManualSection[];
+  facts?: ChildFacts;
+}
+
+export interface PackLimits {
+  minChecks: number;
+  maxChecks: number;
+}
+
+export interface PackBuildResult {
+  pack: Pack;
+  model: string;
+  /** Pages or checks removed because they pointed outside the sections the model was given. */
+  dropped: Array<{ id: string; why: string }>;
+}
+
+export type PackErrorCode = 'missing_manual' | 'bad_output' | 'too_few_checks';
+
+export class PackError extends Error {
+  override name = 'PackError';
+  constructor(
+    readonly code: PackErrorCode,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/** JSON schema for the cloud model's structured output (plain JSON schema, accepted by AI Logic). */
+export const PACK_RESPONSE_SCHEMA = {
+  type: 'object',
+  properties: {
+    checks: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          title: { type: 'string' },
+          photo_must_show: { type: 'string' },
+          seat_page: { type: 'integer', nullable: true },
+          car_page: { type: 'integer', nullable: true },
+          safety_tag: { type: 'boolean' },
+        },
+        required: ['id', 'title', 'photo_must_show', 'seat_page', 'car_page', 'safety_tag'],
+      },
+    },
+  },
+  required: ['checks'],
+} as const;
+
+const TITLE_MAX = 120;
+const MUST_SHOW_MAX = 400;
+
+function describeFacts(f?: ChildFacts): string {
+  if (!f) return 'No child details were given.';
+  const bits: string[] = [];
+  if (f.childWeightLb !== undefined) bits.push(`child weight ${f.childWeightLb} lb`);
+  if (f.direction) bits.push(`${f.direction}-facing`);
+  if (f.seatPosition) bits.push(`vehicle seat: ${f.seatPosition}`);
+  return bits.length ? `Child details: ${bits.join(', ')}.` : 'No child details were given.';
+}
+
+function instructions(req: PackRequest, limits: PackLimits): string {
+  return [
+    `You prepare a photo checklist for installing the child car seat "${req.seat}" in the vehicle "${req.car}".`,
+    'You are given sections of two manuals: the car seat manual and the vehicle owner\'s manual.',
+    describeFacts(req.facts),
+    `Write between ${limits.minChecks} and ${limits.maxChecks} checks a parent can prove with ONE photo each.`,
+    'Each check must follow from what these sections say (where both manuals matter, cite both).',
+    'For every check give:',
+    '- id: short lowercase slug;',
+    '- title: one short line;',
+    '- photo_must_show: the exact parts a photo must show for the check to count as visible;',
+    '- seat_page / car_page: the PDF page number where the manual says it, using the PDF page numbers stated',
+    '  for each section below (not the printed page labels); null if that manual does not cover the check;',
+    '- safety_tag: true if a mistake in this check can stop the seat from holding the child in a crash.',
+    'Never describe an installation as acceptable or approved; describe only what must be visible.',
+  ].join('\n');
+}
+
+function sectionParts(s: ManualSection): PromptPart[] {
+  const who = s.manual === 'seat' ? 'car seat manual' : "vehicle owner's manual";
+  if (s.content.kind === 'pdf') {
+    return [
+      {
+        text: `The next attachment is the ${who} section "${s.title}", PDF pages ${s.firstPage} to ${s.lastPage}; its first page is PDF page ${s.firstPage}.`,
+      },
+      { inlineData: { mimeType: 'application/pdf', data: s.content.base64 } },
+    ];
+  }
+  const label = s.manual === 'seat' ? 'seat manual' : 'car manual';
+  const body = s.content.pages.map((p) => `--- ${label}, PDF page ${p.page} ---\n${p.text}`).join('\n');
+  return [{ text: `Section "${s.title}" of the ${who}, PDF pages ${s.firstPage} to ${s.lastPage}:\n${body}` }];
+}
+
+function slug(raw: unknown, fallback: string): string {
+  const s = String(raw ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+  return s || fallback;
+}
+
+function inRanges(page: unknown, ranges: Array<[number, number]>): boolean {
+  return typeof page === 'number' && Number.isInteger(page) && ranges.some(([a, b]) => page >= a && page <= b);
+}
+
+export async function buildPack(req: PackRequest, model: PromptModel, limits: PackLimits): Promise<PackBuildResult> {
+  const seatRanges = req.sections.filter((s) => s.manual === 'seat').map((s): [number, number] => [s.firstPage, s.lastPage]);
+  const carRanges = req.sections.filter((s) => s.manual === 'car').map((s): [number, number] => [s.firstPage, s.lastPage]);
+  if (!seatRanges.length || !carRanges.length) {
+    throw new PackError('missing_manual', 'a pack needs at least one section from each of the two manuals');
+  }
+
+  const parts: PromptPart[] = [{ text: instructions(req, limits) }, ...req.sections.flatMap(sectionParts)];
+  const reply = await model.generate(parts);
+
+  let raw: unknown;
+  try {
+    raw = JSON.parse(reply.text);
+  } catch {
+    throw new PackError('bad_output', 'the cloud model did not return JSON');
+  }
+  const rawChecks = (raw as { checks?: unknown })?.checks;
+  if (!Array.isArray(rawChecks)) throw new PackError('bad_output', 'the cloud model returned no checks array');
+
+  const dropped: PackBuildResult['dropped'] = [];
+  const seen = new Set<string>();
+  const checks: Check[] = [];
+  rawChecks.forEach((rc: Record<string, unknown>, i) => {
+    let id = slug(rc.id, `check-${i + 1}`);
+    while (seen.has(id)) id = `${id}-${i + 1}`;
+    let seat_page = rc.seat_page ?? null;
+    let car_page = rc.car_page ?? null;
+    if (seat_page !== null && !inRanges(seat_page, seatRanges)) {
+      dropped.push({ id, why: `seat_page ${String(seat_page)} is outside the seat manual sections` });
+      seat_page = null;
+    }
+    if (car_page !== null && !inRanges(car_page, carRanges)) {
+      dropped.push({ id, why: `car_page ${String(car_page)} is outside the car manual sections` });
+      car_page = null;
+    }
+    if (seat_page === null && car_page === null) return;
+    const title = String(rc.title ?? '').trim().slice(0, TITLE_MAX);
+    const photo_must_show = String(rc.photo_must_show ?? '').trim().slice(0, MUST_SHOW_MAX);
+    if (!title || !photo_must_show) {
+      dropped.push({ id, why: 'missing title or photo_must_show' });
+      return;
+    }
+    seen.add(id);
+    checks.push({
+      id,
+      title,
+      photo_must_show,
+      seat_page: seat_page as number | null,
+      car_page: car_page as number | null,
+      safety_tag: rc.safety_tag === true,
+    });
+  });
+
+  const max = Math.min(limits.maxChecks, PACK_MAX_CHECKS);
+  if (checks.length < limits.minChecks) {
+    throw new PackError(
+      'too_few_checks',
+      `only ${checks.length} checks cite pages inside the given sections (need ${limits.minChecks})`,
+    );
+  }
+  const pack = parsePack({ seat: req.seat, car: req.car, checks: checks.slice(0, max) });
+  return { pack, model: reply.model, dropped };
+}

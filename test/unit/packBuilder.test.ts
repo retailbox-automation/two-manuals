@@ -1,0 +1,133 @@
+import { describe, expect, it } from 'vitest';
+import { buildPack, PackError, type ManualSection } from '../../src/cloud/packBuilder';
+import { FakeModel } from '../helpers/fakes';
+
+const carSection: ManualSection = {
+  manual: 'car',
+  title: '1-2. Child safety',
+  firstPage: 65,
+  lastPage: 84,
+  content: { kind: 'pdf', base64: 'JVBERi0xLjQK' },
+};
+const seatSection: ManualSection = {
+  manual: 'seat',
+  title: 'Installing with tether',
+  firstPage: 40,
+  lastPage: 48,
+  content: {
+    kind: 'text',
+    pages: [
+      { page: 44, text: 'Attach the tether hook to the tether anchor.' },
+      { page: 45, text: 'Tighten the tether strap.' },
+    ],
+  },
+};
+
+const ck = (id: string, seat_page: number | null, car_page: number | null, safety_tag = true) => ({
+  id,
+  title: `Check ${id}`,
+  photo_must_show: `Photo shows ${id}`,
+  seat_page,
+  car_page,
+  safety_tag,
+});
+
+const req = { seat: 'demo-seat', car: 'sienna-2026', sections: [carSection, seatSection] };
+const limits = { minChecks: 5, maxChecks: 7 };
+
+describe('buildPack', () => {
+  it('returns a validated pack with the model name', async () => {
+    const m = new FakeModel('cloud', 'gemini-3.5-flash-lite').reply({
+      checks: [ck('a', 44, 79), ck('b', 45, 80), ck('c', null, 70), ck('d', 44, null), ck('e', 46, 66)],
+    });
+    const out = await buildPack(req, m, limits);
+    expect(out.pack.seat).toBe('demo-seat');
+    expect(out.pack.car).toBe('sienna-2026');
+    expect(out.pack.checks.map((c) => c.id)).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(out.model).toBe('gemini-3.5-flash-lite');
+    expect(out.dropped).toEqual([]);
+  });
+
+  it('sends sections, not whole manuals: one PDF part per pdf section and page markers for text', async () => {
+    const m = new FakeModel().reply({ checks: ['a', 'b', 'c', 'd', 'e'].map((id) => ck(id, 44, 70)) });
+    await buildPack(req, m, limits);
+    const parts = m.calls[0]!;
+    const pdfParts = parts.filter((p) => 'inlineData' in p);
+    expect(pdfParts).toHaveLength(1);
+    expect(pdfParts[0]).toEqual({ inlineData: { mimeType: 'application/pdf', data: 'JVBERi0xLjQK' } });
+    const text = m.promptText();
+    expect(text).toContain('PDF pages 65 to 84');
+    expect(text).toContain('seat manual, PDF page 44');
+  });
+
+  it('drops a page outside the given sections and keeps the check if the other page is valid', async () => {
+    const m = new FakeModel().reply({
+      checks: [ck('a', 44, 200), ck('b', 45, 80), ck('c', null, 70), ck('d', 44, null), ck('e', 46, 66)],
+    });
+    const out = await buildPack(req, m, limits);
+    const a = out.pack.checks.find((c) => c.id === 'a')!;
+    expect(a.car_page).toBeNull();
+    expect(a.seat_page).toBe(44);
+    expect(out.dropped).toEqual([{ id: 'a', why: 'car_page 200 is outside the car manual sections' }]);
+  });
+
+  it('removes a check whose every page is invented', async () => {
+    const m = new FakeModel().reply({
+      checks: [ck('a', 3, 500), ck('b', 45, 80), ck('c', null, 70), ck('d', 44, null), ck('e', 46, 66), ck('f', 47, 67)],
+    });
+    const out = await buildPack(req, m, limits);
+    expect(out.pack.checks.map((c) => c.id)).toEqual(['b', 'c', 'd', 'e', 'f']);
+  });
+
+  it('throws too_few_checks when fewer than the minimum survive', async () => {
+    const m = new FakeModel().reply({ checks: [ck('a', 44, 79), ck('b', 3, 3)] });
+    await expect(buildPack(req, m, limits)).rejects.toMatchObject({ code: 'too_few_checks' });
+  });
+
+  it('keeps at most maxChecks', async () => {
+    const m = new FakeModel().reply({ checks: 'abcdefghi'.split('').map((id) => ck(id, 44, 70)) });
+    const out = await buildPack(req, m, limits);
+    expect(out.pack.checks).toHaveLength(7);
+  });
+
+  it('normalises ids to unique slugs', async () => {
+    const m = new FakeModel().reply({
+      checks: [ck('Top Tether!', 44, 79), ck('top-tether', 45, 80), ck('c', null, 70), ck('d', 44, null), ck('e', 46, 66)],
+    });
+    const out = await buildPack(req, m, limits);
+    const ids = out.pack.checks.map((c) => c.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids[0]).toBe('top-tether');
+  });
+
+  it('throws bad_output on non-JSON model text', async () => {
+    const m = new FakeModel().reply('Sure! Here are the checks: ...');
+    await expect(buildPack(req, m, limits)).rejects.toBeInstanceOf(PackError);
+    await expect(buildPack(req, new FakeModel().reply('nope'), limits)).rejects.toMatchObject({ code: 'bad_output' });
+  });
+
+  it('refuses to build without both manuals', async () => {
+    const m = new FakeModel();
+    await expect(buildPack({ ...req, sections: [carSection] }, m, limits)).rejects.toMatchObject({
+      code: 'missing_manual',
+    });
+    expect(m.calls).toHaveLength(0);
+  });
+
+  it('puts the child facts into the prompt when given', async () => {
+    const m = new FakeModel().reply({ checks: ['a', 'b', 'c', 'd', 'e'].map((id) => ck(id, 44, 70)) });
+    await buildPack({ ...req, facts: { childWeightLb: 31, direction: 'forward', seatPosition: 'second row right' } }, m, limits);
+    const text = m.promptText();
+    expect(text).toContain('31 lb');
+    expect(text).toContain('forward');
+    expect(text).toContain('second row right');
+  });
+
+  it('clips over-long titles and photo descriptions instead of failing', async () => {
+    const long = { ...ck('a', 44, 79), title: 'T'.repeat(300), photo_must_show: 'P'.repeat(900) };
+    const m = new FakeModel().reply({ checks: [long, ck('b', 45, 80), ck('c', null, 70), ck('d', 44, null), ck('e', 46, 66)] });
+    const out = await buildPack(req, m, limits);
+    expect(out.pack.checks[0]!.title.length).toBeLessThanOrEqual(120);
+    expect(out.pack.checks[0]!.photo_must_show.length).toBeLessThanOrEqual(400);
+  });
+});
