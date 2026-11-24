@@ -26,9 +26,21 @@ export const STRINGS = {
   deviceTimeout: 'The on-device model took too long. Try again.',
   unsupportedImage: 'Use a JPEG or PNG photo.',
   allChecksShown: 'Every check has a photo that shows it. A certified technician can still review the pack.',
-  sourceDevice: 'hint from this computer',
-  sourceCloud: 'checked in the cloud',
+  sourceDevice: 'Hint from this computer',
+  sourceCloud: 'Answer from the cloud',
   pageRef: 'seat manual p.{seat} · car manual p.{car}',
+  // Screen B: check strip, the two halves of a check, chips and buttons.
+  sectionManualsAsk: 'What the manuals ask',
+  sectionPhotoShows: 'What the photo shows',
+  chipShown: 'Shown',
+  chipNotShown: 'Not shown',
+  chipNotSure: 'Not sure',
+  chipWaiting: 'Waiting for the cloud',
+  btnTakePhoto: 'Take a photo',
+  btnRetake: 'Take another photo',
+  btnWhereToLook: 'Show me where to look',
+  btnNext: 'Next check',
+  whereToLookIntro: 'The photo needs to show:',
 } as const;
 
 export type StringKey = keyof typeof STRINGS;

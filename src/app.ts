@@ -74,3 +74,9 @@ export function createTwoManuals(services: Services): TwoManuals {
     },
   };
 }
+
+// One import surface for the screens (screen B): flow rules and the plain-data view model.
+export { createFlow, reduce, current, canAdvance, technicianPack, type FlowState, type FlowEvent } from './flow/stepMachine';
+export { checkStrip, checkCard, whereToLook, type CheckCard, type StripItem, type Action, type Chip } from './ui/viewModel';
+export type { DeviceModelInfo } from './device/modelFingerprint';
+export type { RouteResult } from './device/router';
