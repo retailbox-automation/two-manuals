@@ -349,7 +349,32 @@ export class TwoManualsApp {
     document.querySelectorAll('.drawer, .drawer-back').forEach((n) => n.remove());
     if (this.drawer && this.screen === 'check') document.body.append(...this.guideDrawer());
     if (focusId) (document.getElementById(focusId) as HTMLElement | null)?.focus();
+    this.fit();
+    // Layout settles after fonts and images: fit again on the next frames.
+    requestAnimationFrame(() => this.fit());
+    setTimeout(() => this.fit(), 250);
+    void document.fonts?.ready.then(() => this.fit());
     window.scrollTo(0, scrollY);
+  }
+
+  /**
+   * Zoom: fit the width; on the check screen also fit the height from the top of the page to the
+   * row of buttons, so the step and its buttons are on screen without scrolling (banner or not).
+   */
+  fit() {
+    const de = document.documentElement;
+    const w = de.clientWidth || window.innerWidth;
+    let z = w / 1440;
+    if (this.screen === 'check') {
+      const cur = parseFloat(de.style.getPropertyValue('--zoom')) || 1;
+      const actions = this.root.querySelector('.actions');
+      if (actions) {
+        const natural = (actions.getBoundingClientRect().bottom - this.root.getBoundingClientRect().top) / cur + 14;
+        z = Math.min(z, (window.innerHeight || 880) / natural);
+      }
+    }
+    z = Math.max(0.55, Math.min(1.5, z));
+    de.style.setProperty('--zoom', z.toFixed(4));
   }
 
   private header(): HTMLElement {
