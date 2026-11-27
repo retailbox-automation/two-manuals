@@ -7,8 +7,8 @@ hint on the computer, and the cloud gives the answer: **Shown**, **Not shown** o
 next check opens only after the cloud says the photo shows the current one. The app never calls an
 installation correct or approved; anything unclear goes to a certified technician.
 
-**Try it:** https://rb-two-manuals-23ef.web.app (desktop Chrome; see "On-device model" below for the
-instant hints). Pick a demo pair, pick how the seat is installed, and use the sample photos under each
+**Try it:** https://twomanuals.retailbox-automation.com (same app: https://rb-two-manuals-23ef.web.app) —
+desktop Chrome; see "On-device model" below for the instant hints. Pick a demo pair, pick how the seat is installed, and use the sample photos under each
 check or upload your own.
 
 ## Judge it in 90 seconds
