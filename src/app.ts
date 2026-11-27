@@ -15,7 +15,8 @@ import { createCloudChecker } from './cloud/cloudChecker';
 import { createDeviceChecker, getDeviceStatus, type DeviceChecker } from './device/photoCheck';
 import { detectDeviceModel, type DeviceModelInfo, type LanguageModelApi } from './device/modelFingerprint';
 import { createRouter, type Router } from './device/router';
-import { cloudCheckModel, deviceModel, packModel } from './firebase/models';
+import { cloudCheckModel, deviceModel, deviceTextModel, packModel } from './firebase/models';
+import type { PromptModel } from './ai/types';
 import type { Services } from './firebase/init';
 
 export interface TwoManuals {
@@ -25,6 +26,8 @@ export interface TwoManuals {
   /** Which on-device model this browser has; decides whether the hint is shown (Gemma 4 only). */
   deviceModel: () => Promise<DeviceModelInfo>;
   getPack(req: PackRequest): Promise<PackLookup & { dropped?: Array<{ id: string; why: string }> }>;
+  /** On-device text model for the offline guide (used only when the fingerprint says Gemma 4). */
+  guideModel: PromptModel;
 }
 
 export function createTwoManuals(services: Services): TwoManuals {
@@ -59,6 +62,7 @@ export function createTwoManuals(services: Services): TwoManuals {
     device,
     router,
     deviceModel: identifyDeviceModel,
+    guideModel: deviceTextModel(ai),
     async getPack(req) {
       let dropped: Array<{ id: string; why: string }> | undefined;
       const key = packKey(req.seat, req.car, req.carYear, req.editions, req.facts);
@@ -80,3 +84,5 @@ export { createFlow, reduce, current, canAdvance, technicianPack, type FlowState
 export { checkStrip, checkCard, whereToLook, type CheckCard, type StripItem, type Action, type Chip } from './ui/viewModel';
 export type { DeviceModelInfo } from './device/modelFingerprint';
 export type { RouteResult } from './device/router';
+export { askGuide, whereToLookAnswer, type GuideAnswer } from './guide/offlineGuide';
+export { manualQuotes, reminderList } from './ui/viewModel';

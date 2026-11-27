@@ -15,7 +15,7 @@ import { getAuth, signInAnonymously } from 'firebase/auth';
 import { getFirestore, type Firestore } from 'firebase/firestore';
 import { fetchAndActivate, getRemoteConfig, getValue } from 'firebase/remote-config';
 import { getAI, GoogleAIBackend, type AI } from 'firebase/ai';
-import { FIREBASE_WEB_CONFIG, RECAPTCHA_ENTERPRISE_SITE_KEY } from './config';
+import { FIREBASE_WEB_CONFIG, RECAPTCHA_ENTERPRISE_SITE_KEY, missingConfig } from './config';
 import { RC_DEFAULTS, readAppConfig, type AppConfig, type RcKey } from '../config/rc';
 import { applyStringsOverride, type Strings } from '../ui/strings';
 import { withTimeout } from '../ai/types';
@@ -47,6 +47,10 @@ export interface InitOptions {
 }
 
 export async function initFirebase(opts: InitOptions = {}): Promise<Services> {
+  const missing = missingConfig();
+  if (missing.length) {
+    throw new Error(`Firebase config missing: ${missing.join(', ')}. Copy .env.example to .env.local and fill it in.`);
+  }
   const app = initializeApp(FIREBASE_WEB_CONFIG);
   const timeout = opts.networkTimeoutMs ?? 5000;
 

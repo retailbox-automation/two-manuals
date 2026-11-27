@@ -1,10 +1,11 @@
 import { defineConfig } from 'vite';
 
-// Test stand only (no product screens yet): `npm run dev` → http://localhost:5173/stand/
-// Builds to dist/stand/; manual sections (tools/slice_manual.py) go to public/manuals/.
+// The app (index.html → src/web/main.ts) and the developer test stand (stand/index.html).
+// `npm run dev` → http://localhost:5173/ (app) and /stand/ (stand).
 export default defineConfig({
   server: { port: 5173, strictPort: true },
   build: {
-    rollupOptions: { input: { stand: 'stand/index.html' } },
+    // The developer stand is built only on request (STAND=1), so Hosting serves the app alone.
+    rollupOptions: { input: process.env.STAND === '1' ? { app: 'index.html', stand: 'stand/index.html' } : { app: 'index.html' } },
   },
 });

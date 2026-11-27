@@ -74,3 +74,21 @@ export function deviceModel(ai: AI, constrained: boolean): DevicePromptModel {
   });
   return adaptGenerativeModel(gm as unknown as GenerativeModelLike, { device: DEVICE_MODEL_LABEL, cloud: 'unexpected-cloud' });
 }
+
+/**
+ * On-device TEXT model for the offline guide (Gemma 4 only; the caller checks the fingerprint).
+ * ONLY_ON_DEVICE, so it never needs the network; a reply that came from the cloud is discarded by
+ * the guide (see the SDK gotcha above).
+ */
+export function deviceTextModel(ai: AI): DevicePromptModel {
+  const gm = getGenerativeModel(ai, {
+    mode: InferenceMode.ONLY_ON_DEVICE,
+    onDeviceParams: {
+      createOptions: {
+        expectedInputs: [{ type: 'text', languages: ['en'] }],
+        expectedOutputs: [{ type: 'text', languages: ['en'] }],
+      } as never,
+    },
+  });
+  return adaptGenerativeModel(gm as unknown as GenerativeModelLike, { device: DEVICE_MODEL_LABEL, cloud: 'unexpected-cloud' });
+}
