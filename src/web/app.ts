@@ -448,7 +448,7 @@ export class TwoManualsApp {
       { class: 'foot-note' },
       'Two Manuals is a prototype. It shows what the two manuals ask and what a photo shows; it does not certify an installation. ',
       'Hints run on this computer (Chrome’s built-in Gemini Nano through Firebase AI Logic); every verdict comes from Gemini in the cloud through Firebase AI Logic. ',
-      'Sample photos: Wikimedia Commons, credited under each photo and in ',
+      'Sample photos: Wikimedia Commons and Flickr (free licences), credited under each photo and in ',
       h('a', { href: 'https://github.com/retailbox-automation/two-manuals/blob/main/ATTRIBUTION.md', target: '_blank', rel: 'noopener' }, 'ATTRIBUTION.md'),
       '.',
     );
@@ -675,7 +675,7 @@ export class TwoManualsApp {
             ', ',
             h('a', { href: c.licenseUrl, target: '_blank', rel: 'noopener' }, c.license),
             ', ',
-            h('a', { href: c.source, target: '_blank', rel: 'noopener' }, 'Wikimedia Commons'),
+            h('a', { href: c.source, target: '_blank', rel: 'noopener' }, /flickr\.com/.test(c.source) ? 'Flickr' : /wikimedia\.org/.test(c.source) ? 'Wikimedia Commons' : 'source'),
             c.changes ? ` (${c.changes})` : '',
           ),
         );
