@@ -6,14 +6,13 @@
  "car_edition": "om08082u",
  "checks": [
   {
-   "id": "c1_tether_hook_on_anchor",
-   "title": "Top tether hook clipped to the tether anchor",
-   "photo_must_show": "The metal top tether hook of the car seat, closed around the vehicle's tether anchor bar or ring (usually marked with an anchor symbol), with the strap leading from the hook toward the car seat.",
-   "seat_page": 66,
-   "car_page": 84,
+   "id": "c5_recline_ok",
+   "title": "Recline indicator in range",
+   "photo_must_show": "The car seat's recline indicator up close: the bubble or ball inside the marked allowed zone, or the indicator line level with the ground.",
+   "seat_page": 60,
+   "car_page": null,
    "safety_tag": true,
-   "seat_quote": "Locate Tether Anchor in your vehicle. Attach Tether Hook.",
-   "car_quote": "Do not attach the top tether strap to anything other than the anchor bracket."
+   "seat_quote": "Locate the Bubble Level Indicator label and re-adjust the seat recline to any position that the Bubble falls between the lines for FORWARD-FACING installation."
   },
   {
    "id": "c3_lower_anchors_attached",
@@ -27,13 +26,33 @@
    "install_path": "lower_anchors"
   },
   {
+   "id": "c6_belt_through_path_buckled",
+   "title": "Vehicle belt through the belt path and buckled",
+   "photo_must_show": "The vehicle seat belt passing through the car seat's belt path opening, and the belt's latch plate inserted into the buckle.",
+   "seat_page": 68,
+   "car_page": 73,
+   "safety_tag": true,
+   "seat_quote": "Route vehicle lap-shoulder belt through the red FORWARD-FACING seat belt path on the side of Child Restraint.",
+   "car_quote": "Run the seat belt through the child restraint system and insert the plate into the buckle.",
+   "install_path": "seat_belt"
+  },
+  {
+   "id": "c1_tether_hook_on_anchor",
+   "title": "Top tether hook clipped to the tether anchor",
+   "photo_must_show": "The metal top tether hook of the car seat, closed around the vehicle's tether anchor bar or ring (usually marked with an anchor symbol), with the strap leading from the hook toward the car seat.",
+   "seat_page": 66,
+   "car_page": 84,
+   "safety_tag": true,
+   "seat_quote": "Locate Tether Anchor in your vehicle. Attach Tether Hook.",
+   "car_quote": "Do not attach the top tether strap to anything other than the anchor bracket."
+  },
+  {
    "id": "c2_tether_under_headrest",
    "title": "Tether strap goes under the head restraint",
    "photo_must_show": "The vehicle head restraint with both posts and the car seat's tether strap going through the gap below the head restraint, between the posts.",
-   "seat_page": 60,
+   "seat_page": null,
    "car_page": 82,
    "safety_tag": true,
-   "seat_quote": "Lay Tether Strap over the back of the vehicle seat.",
    "car_quote": "…be sure to have the top tether strap pass underneath the head restraint for the single tether strap."
   },
   {
@@ -54,26 +73,6 @@
    "safety_tag": false,
    "seat_quote": "Pull Tether Adjuster strap to tighten.",
    "car_quote": "Latch the hook onto the anchor bracket and tighten the top tether strap."
-  },
-  {
-   "id": "c6_belt_through_path_buckled",
-   "title": "Vehicle belt through the belt path and buckled",
-   "photo_must_show": "The vehicle seat belt passing through the car seat's belt path opening, and the belt's latch plate inserted into the buckle.",
-   "seat_page": 68,
-   "car_page": 73,
-   "safety_tag": true,
-   "seat_quote": "Route vehicle lap-shoulder belt through the red FORWARD-FACING seat belt path on the side of Child Restraint.",
-   "car_quote": "Run the seat belt through the child restraint system and insert the plate into the buckle.",
-   "install_path": "seat_belt"
-  },
-  {
-   "id": "c5_recline_ok",
-   "title": "Recline indicator in range",
-   "photo_must_show": "The car seat's recline indicator up close: the bubble or ball inside the marked allowed zone, or the indicator line level with the ground.",
-   "seat_page": 66,
-   "car_page": null,
-   "safety_tag": true,
-   "seat_quote": "Make sure Bubble is between lines on label for FORWARD-FACING use."
   }
  ],
  "reminders": [
@@ -99,5 +98,5 @@
  "model": "gemini-3.5-flash-lite",
  "builtAt": "2026-11-27T01:01:55.786Z",
  "key": "convertible-demo-seat__minivan-demo-2026__2026__is0200e-01__om08082u__forward-31lb",
- "provenance": "Checks: the seven photo checks measured in our internal benchmark (photo_must_show verbatim). Pages and quotes: proposed by the cloud pack builder (one gemini-3.5-flash-lite call through Firebase AI Logic over one section of each manual) and checked against both PDFs page by page; pages it got wrong or missed were looked up by hand. Every quote is word for word from the cited PDF page."
+ "provenance": "Checks: the seven photo checks measured in our internal benchmark (photo_must_show verbatim). Pages and quotes: proposed by the cloud pack builder (one gemini-3.5-flash-lite call through Firebase AI Logic over one section of each manual) and checked against both PDFs page by page; pages it got wrong or missed were looked up by hand. Every quote is word for word from the cited PDF page. Checks are in the order of the seat manual's installation steps."
 }

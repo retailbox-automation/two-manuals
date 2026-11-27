@@ -21,6 +21,16 @@
     "changes": "scaled down",
     "source": "https://commons.wikimedia.org/wiki/File:Isofix_anchorpoints.jpg"
    }
+  },
+  {
+   "file": "lower-anchor-bare.jpg",
+   "label": "lower anchor bar, nothing attached",
+   "credit": {
+    "author": "Safe States Alliance (NHTSA photo)",
+    "license": "CC0 1.0 (public domain)",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://www.flickr.com/photos/203993758@N03/55395972331/"
+   }
   }
  ],
  "tether_hook": [
@@ -88,6 +98,17 @@
  ],
  "seat_belt_path": [
   {
+   "file": "belt-buckled.jpg",
+   "label": "vehicle belt through the seat, plate in the buckle",
+   "credit": {
+    "author": "Safe States Alliance (NHTSA photo)",
+    "license": "CC0 1.0 (public domain)",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://www.flickr.com/photos/203993758@N03/55395978591/",
+    "changes": "cropped"
+   }
+  },
+  {
    "file": "empty-rear-seat.jpg",
    "label": "empty rear seat, no car seat",
    "credit": {
@@ -100,6 +121,17 @@
   }
  ],
  "recline": [
+  {
+   "file": "recline-indicator.jpg",
+   "label": "recline indicator close-up",
+   "credit": {
+    "author": "Safe States Alliance (NHTSA photo)",
+    "license": "CC0 1.0 (public domain)",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://www.flickr.com/photos/203993758@N03/55395978591/",
+    "changes": "cropped"
+   }
+  },
   {
    "file": "empty-rear-seat.jpg",
    "label": "empty rear seat, no car seat",

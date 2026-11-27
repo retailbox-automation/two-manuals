@@ -1,7 +1,7 @@
 # Attribution
 
 ## Sample photos (shown in the demo, credited under each photo)
-Wikimedia Commons, free licences. Files were only scaled down (longest side 1280 px, metadata removed).
+Wikimedia Commons and Flickr, free licences (CC BY-SA, CC0). Files were only scaled down or cropped, metadata removed.
 
 | File in `public/samples/` | Original | Author | Licence |
 |---|---|---|---|
@@ -9,7 +9,11 @@ Wikimedia Commons, free licences. Files were only scaled down (longest side 1280
 | `connector-inset.jpg` | https://commons.wikimedia.org/wiki/File:Isofix_seat.jpg | Tetris L | CC BY-SA 3.0 — https://creativecommons.org/licenses/by-sa/3.0/ |
 | `empty-rear-seat.jpg` | https://commons.wikimedia.org/wiki/File:Peugeot_3008_(2010)_rear_passenger_seats_and_interior-bs.jpg | Minja Klarić | CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0/ |
 
-The scaled copies are shared under the same licences as the originals.
+| `recline-indicator.jpg` | https://www.flickr.com/photos/203993758@N03/55395978591/ (crop) | Safe States Alliance (photo titled "… NHTSA") | CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/ |
+| `belt-buckled.jpg` | https://www.flickr.com/photos/203993758@N03/55395978591/ (crop) | Safe States Alliance (photo titled "… NHTSA") | CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/ |
+| `lower-anchor-bare.jpg` | https://www.flickr.com/photos/203993758@N03/55395972331/ | Safe States Alliance (photo titled "… NHTSA") | CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/ |
+
+The scaled copies of the Wikimedia Commons files are shared under the same licences as the originals; the CC0 photos were only cropped.
 
 ## Manuals the demo packs cite (not redistributed)
 The demo packs store page numbers and one short quoted sentence per check from public manuals published by

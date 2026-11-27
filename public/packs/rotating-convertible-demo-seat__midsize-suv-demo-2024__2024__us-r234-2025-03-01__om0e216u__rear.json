@@ -16,6 +16,26 @@
    "car_quote": "Do not attach the top strap to anything other than the anchor bracket."
   },
   {
+   "id": "c2_tether_under_headrest",
+   "title": "Tether strap goes under the head restraint",
+   "photo_must_show": "The vehicle head restraint with both posts and the car seat's tether strap going through the gap below the head restraint, between the posts.",
+   "seat_page": null,
+   "car_page": 56,
+   "safety_tag": true,
+   "car_quote": "When installing the child restraint system with the head restraint being raised, be sure to have the top tether strap pass underneath the head restraint."
+  },
+  {
+   "id": "c6_belt_through_path_buckled",
+   "title": "Vehicle belt through the belt path and buckled",
+   "photo_must_show": "The vehicle seat belt passing through the car seat's belt path opening, and the belt's latch plate inserted into the buckle.",
+   "seat_page": 46,
+   "car_page": 49,
+   "safety_tag": true,
+   "seat_quote": "BUCKLE THE VEHICLE BELT. Make sure the belt lies flat and is not twisted.",
+   "car_quote": "Run the seat belt through the child restraint system and insert the plate into the buckle.",
+   "install_path": "seat_belt"
+  },
+  {
    "id": "c3_lower_anchors_attached",
    "title": "Lower anchor connectors attached",
    "photo_must_show": "A car seat lower anchor connector (hook or rigid clip on a strap or arm) closed around a metal lower anchor bar in the seat crease.",
@@ -25,15 +45,6 @@
    "seat_quote": "ATTACH LOWER ANCHOR CONNECTORS TO VEHICLE LOWER ANCHORS.",
    "car_quote": "Latch the hooks of the lower attachments onto the LATCH anchors.",
    "install_path": "lower_anchors"
-  },
-  {
-   "id": "c2_tether_under_headrest",
-   "title": "Tether strap goes under the head restraint",
-   "photo_must_show": "The vehicle head restraint with both posts and the car seat's tether strap going through the gap below the head restraint, between the posts.",
-   "seat_page": null,
-   "car_page": 56,
-   "safety_tag": true,
-   "car_quote": "When installing the child restraint system with the head restraint being raised, be sure to have the top tether strap pass underneath the head restraint."
   },
   {
    "id": "c8_belt_tensioner_closed",
@@ -53,17 +64,6 @@
    "safety_tag": false,
    "seat_quote": "Pull Tether Adjuster Strap to tighten fully, then tuck free end of Tether Strap between Base and vehicle seat.",
    "car_quote": "Open the anchor bracket cover, latch the hook onto the anchor bracket and tighten the top tether strap."
-  },
-  {
-   "id": "c6_belt_through_path_buckled",
-   "title": "Vehicle belt through the belt path and buckled",
-   "photo_must_show": "The vehicle seat belt passing through the car seat's belt path opening, and the belt's latch plate inserted into the buckle.",
-   "seat_page": 46,
-   "car_page": 49,
-   "safety_tag": true,
-   "seat_quote": "BUCKLE THE VEHICLE BELT. Make sure the belt lies flat and is not twisted.",
-   "car_quote": "Run the seat belt through the child restraint system and insert the plate into the buckle.",
-   "install_path": "seat_belt"
   },
   {
    "id": "c5_recline_ok",
@@ -104,5 +104,5 @@
  "model": "gemini-3.5-flash-lite",
  "builtAt": "2026-11-27T01:20:35.029Z",
  "key": "rotating-convertible-demo-seat__midsize-suv-demo-2024__2024__us-r234-2025-03-01__om0e216u__rear",
- "provenance": "Checks: our measured photo checks plus one check the cloud pack builder proposed for this seat (belt tensioner closed). Pages and quotes: proposed by the cloud pack builder (one gemini-3.5-flash-lite call through Firebase AI Logic over one section of each manual) and checked against both PDFs page by page; pages it got wrong were corrected by hand. Every quote is word for word from the cited PDF page."
+ "provenance": "Checks: our measured photo checks plus one check the cloud pack builder proposed for this seat (belt tensioner closed). Pages and quotes: proposed by the cloud pack builder (one gemini-3.5-flash-lite call through Firebase AI Logic over one section of each manual) and checked against both PDFs page by page; pages it got wrong were corrected by hand. Every quote is word for word from the cited PDF page. Checks are in the order of the seat manual's installation steps."
 }
