@@ -86,7 +86,12 @@ export async function initFirebase(opts: InitOptions = {}): Promise<Services> {
     uid = null;
   }
 
-  const ai = getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
+  // Standard App Check tokens, not limited-use ones: with limited-use tokens the AI Logic SDK aborts
+  // the request when no token can be obtained (getLimitedUseToken throws), so a browser whose
+  // reCAPTCHA check fails would get no verdict at all. With standard tokens the SDK sends the request
+  // with the token it has and logs a warning; whether that request is accepted is then decided by App
+  // Check enforcement on the server. Standard tokens are also cached, so fewer reCAPTCHA assessments.
+  const ai = getAI(app, { backend: new GoogleAIBackend() });
   return {
     app,
     ai,

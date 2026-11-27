@@ -8,7 +8,9 @@ import { TwoManualsApp } from './app';
 
 function fitZoom() {
   const w = document.documentElement.clientWidth || window.innerWidth;
-  const z = Math.max(0.6, Math.min(1.5, w / 1440));
+  const hgt = window.innerHeight || 880;
+  // Fit the width, and the height of the check screen (strip to buttons ≈ 880 px at zoom 1).
+  const z = Math.max(0.6, Math.min(1.5, w / 1440, hgt / 880));
   document.documentElement.style.setProperty('--zoom', z.toFixed(4));
 }
 

@@ -1,0 +1,115 @@
+{
+ "lower_anchors": [
+  {
+   "file": "connector-inset.jpg",
+   "label": "connector on the anchor (close-up inset)",
+   "credit": {
+    "author": "Tetris L",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "changes": "scaled down",
+    "source": "https://commons.wikimedia.org/wiki/File:Isofix_seat.jpg"
+   }
+  },
+  {
+   "file": "anchors-bare.jpg",
+   "label": "bare lower anchors, nothing attached",
+   "credit": {
+    "author": "Tetris L",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "changes": "scaled down",
+    "source": "https://commons.wikimedia.org/wiki/File:Isofix_anchorpoints.jpg"
+   }
+  }
+ ],
+ "tether_hook": [
+  {
+   "file": "empty-rear-seat.jpg",
+   "label": "empty rear seat, no car seat",
+   "credit": {
+    "author": "Minja Klarić",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Peugeot_3008_(2010)_rear_passenger_seats_and_interior-bs.jpg",
+    "changes": "scaled down"
+   }
+  },
+  {
+   "file": "anchors-bare.jpg",
+   "label": "bare lower anchors, nothing attached",
+   "credit": {
+    "author": "Tetris L",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "changes": "scaled down",
+    "source": "https://commons.wikimedia.org/wiki/File:Isofix_anchorpoints.jpg"
+   }
+  }
+ ],
+ "under_head_restraint": [
+  {
+   "file": "empty-rear-seat.jpg",
+   "label": "empty rear seat, no car seat",
+   "credit": {
+    "author": "Minja Klarić",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Peugeot_3008_(2010)_rear_passenger_seats_and_interior-bs.jpg",
+    "changes": "scaled down"
+   }
+  }
+ ],
+ "strap_flat": [
+  {
+   "file": "empty-rear-seat.jpg",
+   "label": "empty rear seat, no car seat",
+   "credit": {
+    "author": "Minja Klarić",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Peugeot_3008_(2010)_rear_passenger_seats_and_interior-bs.jpg",
+    "changes": "scaled down"
+   }
+  }
+ ],
+ "tether_tight": [
+  {
+   "file": "empty-rear-seat.jpg",
+   "label": "empty rear seat, no car seat",
+   "credit": {
+    "author": "Minja Klarić",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Peugeot_3008_(2010)_rear_passenger_seats_and_interior-bs.jpg",
+    "changes": "scaled down"
+   }
+  }
+ ],
+ "seat_belt_path": [
+  {
+   "file": "empty-rear-seat.jpg",
+   "label": "empty rear seat, no car seat",
+   "credit": {
+    "author": "Minja Klarić",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Peugeot_3008_(2010)_rear_passenger_seats_and_interior-bs.jpg",
+    "changes": "scaled down"
+   }
+  }
+ ],
+ "recline": [
+  {
+   "file": "empty-rear-seat.jpg",
+   "label": "empty rear seat, no car seat",
+   "credit": {
+    "author": "Minja Klarić",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Peugeot_3008_(2010)_rear_passenger_seats_and_interior-bs.jpg",
+    "changes": "scaled down"
+   }
+  }
+ ]
+}

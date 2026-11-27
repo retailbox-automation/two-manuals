@@ -130,7 +130,9 @@ export class TwoManualsApp {
       pack: { from: this.d.pack.from, key: this.d.pack.key, checks: this.d.pack.pack.checks.length },
       installPath: this.installPath,
       cloudCalls: this.cloudCalls,
-      step: cur ? { checkId: cur.checkId, status: cur.status, attempts: cur.attempts, route: cur.last?.route ?? null } : null,
+      step: cur
+        ? { checkId: cur.checkId, status: cur.status, attempts: cur.attempts, route: cur.last?.route ?? null, held: cur.last?.heldReason ?? null, cloudError: cur.last?.cloudError ?? null, hint: cur.last?.hint?.result ?? null, verdict: cur.last?.final?.result ?? null }
+        : null,
       steps: this.flow?.steps.map((x) => x.status) ?? [],
       finished: this.flow?.finished ?? false,
     };
@@ -625,10 +627,11 @@ export class TwoManualsApp {
     const rec = this.photos.get(check.id);
     const live = this.live?.checkId === check.id ? this.live : null;
     const out: Node[] = [];
+    const photoCol: Node[] = [];
     if (!rec) {
       out.push(this.dropZone(check));
     } else {
-      out.push(
+      photoCol.push(
         h(
           'div',
           { class: 'photo-wrap' },
@@ -653,11 +656,11 @@ export class TwoManualsApp {
         );
       }
     }
-    // Device hint: shown while it is all there is, and next to the cloud answer, always as a hint.
-    const hint = live?.hint ?? (card.hint ? null : null);
+    // Device hint: a badge on the photo while it is all there is and next to the cloud answer, always as a hint.
+    const hint = live?.hint ?? null;
     const hintChip = card.hint?.chip ?? (hint ? this.chipOf(hint) : null);
-    if (hintChip) {
-      out.push(
+    if (hintChip && rec) {
+      photoCol.push(
         h(
           'div',
           { class: 'hint', 'data-testid': 'hint' },
@@ -666,6 +669,7 @@ export class TwoManualsApp {
         ),
       );
     }
+    if (photoCol.length) out.splice(0, 0, h('div', { class: 'photo-col' }, ...photoCol));
     if (rec) {
       const kind = card.photoShows?.chip.kind ?? null;
       out.push(
