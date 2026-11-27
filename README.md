@@ -1,146 +1,211 @@
 # Two Manuals
 
-Two Manuals checks a car seat installation against the seat manual and the car manual, one step at a time.
+Two Manuals checks a child car seat installation against **both** manuals — the car seat manual and
+the car's owner's manual — one photo at a time. Each check shows what the two manuals ask, with the
+page and a short quote from each. The parent takes a photo; Chrome's built-in model gives an instant
+hint on the computer, and the cloud gives the answer: **Shown**, **Not shown** or **Not sure**. The
+next check opens only after the cloud says the photo shows the current one. The app never calls an
+installation correct or approved; anything unclear goes to a certified technician.
 
-The cloud reads the child-seat sections of two long manuals once and turns them into 5–7 photo
-checks, each with the page it comes from. For every check the parent takes one photo. The
-computer's own model gives an instant hint while the cloud looks at the same photo and gives the
-answer: **shown**, **not shown** or **unsure**. The next check opens only after the cloud says the
-photo shows the current one. The app never calls an installation "approved"; anything unclear goes
-to a certified technician.
+**Try it:** https://rb-two-manuals-23ef.web.app (desktop Chrome; see "On-device model" below for the
+instant hints). Pick a demo pair, pick how the seat is installed, and use the sample photos under each
+check or upload your own.
 
-> Status: core modules without product screens (screens are being designed as images first).
-> A plain test stand lives in `stand/`.
+## Judge it in 90 seconds
+
+| What we claim | Where to see it | What you will see |
+|---|---|---|
+| Firebase AI Logic hybrid inference is imported and called | `src/firebase/models.ts:50` (cloud), `:68` (on-device photo hint), `:84` (on-device text guide); `src/firebase/init.ts:94` | `getGenerativeModel(ai, { mode: InferenceMode.ONLY_IN_CLOUD / ONLY_ON_DEVICE })` |
+| The device hints, the cloud decides | open a check, use a sample photo | a "Hint from this computer (Gemma 4)" badge on the photo, then "Verdict from the cloud" with "device hint matched / differed — the cloud counts" |
+| Code, not a model, opens the next check | click a later check in the strip before taking a photo | "Take a photo that shows this check to open the next one." — `src/flow/stepMachine.ts` |
+| Offline guide on the device, with fixed answers on risky topics | "Show me where to look" → ask "Can I skip this photo?" | the same fixed answer every time: the manuals or a certified technician — `src/guide/dangerTopics.ts` |
+| Every check cites both manuals | the left half of every check | page number and a word-for-word sentence from each manual |
+| App Check | `src/firebase/init.ts:62` | reCAPTCHA Enterprise provider |
 
 ## Hybrid inference with Firebase AI Logic
 
-| Step | Where | Firebase AI Logic |
+| Step | Where it runs | Firebase AI Logic |
 |---|---|---|
-| Read two manual sections → pack of checks with pages | cloud | `getGenerativeModel(ai, { mode: ONLY_IN_CLOUD })`, JSON `responseSchema` (`src/cloud/packBuilder.ts`) |
-| Cache the pack per seat × car × model year × manual editions × child details | Firestore `packs/{key}` (shared, read-only for clients) and `users/{uid}/packs/{key}` (own) | security rules: shared packs are written only by an admin tool, own packs are created once with a validated shape, and the model year and editions in the key must match the document; cached packs are re-checked against the request (`firestore.rules`, `src/cloud/packCache.ts`) |
-| Photo → instant hint | on device (Chrome built-in model), only when the model is Gemma 4 | `mode: ONLY_ON_DEVICE`, `initializeDeviceModel()` after a click, `responseConstraint` (`src/device/photoCheck.ts`) |
-| Photo → the answer: SHOWN / NOT_SHOWN / UNSURE, on every check | cloud, only with consent | `mode: ONLY_IN_CLOUD` (`src/cloud/cloudChecker.ts`, `src/device/router.ts`) |
-| Which on-device model this Chrome has | on device | Prompt API `measureContextUsage` of a fixed reference image (`src/device/modelFingerprint.ts`) |
-| Step lock | code | pure reducer; only a cloud SHOWN opens the next check (`src/flow/stepMachine.ts`) |
-| Model names, thresholds, texts | Remote Config | defaults in code (`src/config/rc.ts`), server template `config/remote-config.template.json` |
-| Abuse protection | App Check | reCAPTCHA Enterprise; debug provider in development |
-| Identity for the cache | Firebase Auth | anonymous sign-in |
+| Read one section of each manual → a pack of photo checks with pages and quotes | cloud | `ONLY_IN_CLOUD`, JSON `responseSchema` — `src/cloud/packBuilder.ts:289`, model built in `src/firebase/models.ts:50` |
+| Photo → instant hint, while the cloud works | on the computer, only when Chrome's model is Gemma 4 | `ONLY_ON_DEVICE` with a `responseConstraint` — `src/device/photoCheck.ts:111`, `src/firebase/models.ts:68` |
+| Photo → the verdict, on every check | cloud, only with the parent's consent | `ONLY_IN_CLOUD` — `src/cloud/cloudChecker.ts:19`, routed in `src/device/router.ts` |
+| "Show me where to look": what this check asks the photo to show | on the computer (Gemma 4), works offline | `ONLY_ON_DEVICE` text model — `src/guide/offlineGuide.ts:121`, `src/firebase/models.ts:84` |
+| Which on-device model Chrome has | on the computer | Prompt API `measureContextUsage` of a fixed 960×540 test image — `src/device/modelFingerprint.ts` |
+| Shared packs, the user's own packs | Firestore | shared `packs/{key}` are read-only for clients (written by an admin tool); `users/{uid}/packs/{key}` are created once with a validated shape — `firestore.rules` |
+| Model names, timeouts, texts | Remote Config | defaults in `src/config/rc.ts`, template `config/remote-config.template.json` |
+| Abuse protection | App Check | reCAPTCHA Enterprise in the browser; debug provider in development |
+| Identity for the pack cache | Firebase Auth | anonymous sign-in |
 
-Why both halves: the on-device model cannot read two PDFs of hundreds of pages, and the pack needs
-both manuals at once; the on-device model answers in under a second and without a connection, so
-the parent sees a hint at once while the cloud answer is on its way.
+Why both halves: an on-device model cannot read two manuals of hundreds of pages, and the pack needs
+both at once. The on-device model answers in about a second and without a connection, so the parent
+sees a hint immediately while the cloud verdict is on its way — and can ask "where do I look?" with
+no network at all.
 
 ### Route: the device hints, the cloud decides
 
-We measured the photo check on Chrome's built-in models and on the cloud model before writing this
-code. Neither on-device model was good enough to decide a child-seat check: Chrome's default model
-(Nano v3) often answered "shown" for photos that did not show the part, and Gemma 4 missed most
-photos that did. So the app never lets the device decide:
+Before writing the app we measured the photo check on Chrome's built-in models and on the cloud
+model, on an internal set of 554 photo × check pairs (204 frames, 7 checks). The labels were made by
+a model and have not been reviewed by a person; the frames are not distributed.
 
-- every check gets its answer from the cloud (`gemini-3.5-flash-lite` by default, set in Remote Config);
+| Route | False "shown" (said shown when the part is not visible) | Said "shown" when the part is visible |
+|---|---|---|
+| Chrome's default on-device model (no flag), answering directly | 56.7 % [51.9–61.3] of 427 negative pairs | 85.0 % [75.6–91.2] of 80 positive pairs |
+| Gemma 4 on the device, answering directly | 6.3 % [4.4–9.0] | 35.0 % [25.5–45.9] |
+| **Cloud verdict on every check, device hint in parallel (what the app does)** | **3.7 % [2.3–6.0]** | **73.8 % [63.2–82.1]** |
+
+95 % Wilson intervals. "Said shown when the part is visible" is measured on the 80 pairs where the
+required part is visible; it is not a rate of installation mistakes found. Neither on-device model
+was good enough to decide a check, so in the app the device never decides:
+
+- every check gets its verdict from the cloud (`gemini-3.5-flash-lite` by default, set in Remote Config);
 - the device hint runs at the same time and is shown only as a hint, only when the model is Gemma 4;
 - without consent, without a connection, or when the cloud call fails, the check waits — the next
   check stays locked until the cloud has answered;
 - a test runs every combination of device answer, device error, safety tag, consent, connection and
-  cloud answer and checks that the answer always comes from the cloud (`test/unit/router.test.ts`).
+  cloud answer and checks that the verdict always comes from the cloud (`test/unit/router.test.ts`).
 
 ### On-device model in Chrome
 
-Photo hints on the computer need **Chrome 159 or later with `chrome://flags/#gemma4-for-built-in-ai`
-enabled and On-device AI turned on in `chrome://settings/ai`**. Without the flag Chrome serves Nano v3;
-the app recognises it and shows no device hint — every check still gets its answer from the cloud.
+The app calls Chrome's built-in Gemini Nano through Firebase AI Logic (the Prompt API underneath).
+We measured it in Chrome 159 Beta with the Gemma 4 flag — Gemma 4 is the model Google names as the
+foundation of Gemini Nano 4.
 
-The Prompt API does not name its model, so the app measures how many tokens a fixed 960×540
-reference image costs (`session.measureContextUsage`): Gemma 4 and Nano v3 give different counts.
-The counts live in Remote Config (`device_fp_gemma4`, `device_fp_v3nano`); an unknown count is
-treated as "not Gemma 4".
+To see the instant hints and the on-device guide:
+1. Use Chrome 159 or later on a desktop computer (today: Chrome Beta).
+2. Open `chrome://flags/#gemma4-for-built-in-ai` → **Enabled**, and turn on On-device AI in
+   `chrome://settings/ai`. Restart Chrome; the model downloads once.
 
-Known limit: stable Chrome before 159 (stable from 8 December 2026 on the Chrome release schedule)
-serves Nano v3, so a reviewer on stable Chrome sees no device hint until they enable the flag;
-the cloud answer works either way.
+Without the flag Chrome serves its default model. The app recognises it (by the token count of the
+test image) and shows a banner instead of hints; **every check still gets its verdict from the
+cloud**, and "Show me where to look" shows what the check asks and its pages.
 
-## Privacy guards in code
+### Offline guide ("Show me where to look")
 
-- `firebase/ai` (3.1.0 in Firebase JS SDK 13.4.0) silently sends an `ONLY_ON_DEVICE` request to
-  the cloud when the browser has no `LanguageModel` global: no on-device adapter is created and the
-  reply reports `inferenceSource: in_cloud`. The device checker therefore checks availability first
-  and rejects any reply whose `inferenceSource` is not `on_device`, and the router drops a "device"
-  answer that did not come from the device.
-- A photo goes to the cloud only when `cloudConsent` is true for that check; without it there is no
-  answer and the check stays locked.
-- Unreadable or out-of-enum model output becomes UNSURE, never SHOWN.
-- The technician pack carries checks, pages and model answers — never photos.
-- A retried cloud call runs only with consent and only for the same check and the same photo; step
-  results carry the attempt number, so a late answer about an earlier photo cannot open the next step.
+It answers one kind of question: what this check asks the photo to show, with the page. Questions
+about the front seat, a crash, weight, height or age, locking the belt, a rear-facing tether, lower
+anchors together with the belt, another car, changing any part, or skipping a photo get one fixed
+answer — look in the manuals or ask a certified child passenger safety technician — and no model is
+called (`src/guide/dangerTopics.ts`). Free-text answers come only from Gemma 4 on the computer, from
+the pack's checks only (never manual text), and are checked before they are shown: no yes/no, no
+permission, a page of this check (`src/guide/offlineGuide.ts`). The test feeds it 120 synthetic
+questions; all 43 risky ones get the fixed answer without a model call (`test/unit/offlineGuide.test.ts`).
 
-## Modules
+### What a photo cannot show
 
-| Path | What |
-|---|---|
-| `src/schema.ts` | zod schemas: `Pack`, `Check`, `Verdict` |
-| `src/config/rc.ts` | Remote Config keys and in-code defaults |
-| `src/ui/strings.ts` | every user-facing text; banned-word guard |
-| `src/cloud/packBuilder.ts` | sections of both manuals → validated pack; pages outside the given sections are dropped |
-| `src/cloud/packCache.ts` | two-level Firestore cache (shared read-only + own), `packKey` with child details, `getOrBuildPack` |
-| `src/cloud/manualSource.ts` | load a sliced manual section from Hosting |
-| `src/device/photoCheck.ts` | on-device hint, approaches A (direct) and B (describe → decide), typed errors |
-| `src/device/modelFingerprint.ts` | which on-device model Chrome has (Gemma 4 / Nano v3 / none) |
-| `src/device/router.ts` | cloud answer on every check, device hint in parallel, waiting state and retry |
-| `src/flow/stepMachine.ts` | step lock and technician pack |
-| `src/firebase/*` | web config, start-up (App Check, Auth, Remote Config, AI Logic), model adapters |
-| `tools/slice_manual.py` | cut a manual section by bookmark (PDF + per-page text with printed labels) |
-| `tools/rules-test.mjs`, `tools/deploy-rules.mjs` | test and deploy Firestore rules through the Rules REST API |
-| `firebase/rules-test/` | Firestore rules tests on the local emulator |
-| `tools/publish-rc.mjs` | publish the Remote Config template (dry run by default) |
+Things that need the child in the seat (harness at the shoulders, chest clip at armpit level) or that
+a photo cannot prove (less than one inch of movement) are text reminders with their pages, never photo
+checks with a verdict (`src/cloud/packBuilder.ts`). A check about the vehicle belt always asks for the
+latch plate in the buckle.
+
+## Demo data
+
+Two demo pairs, each a public car seat manual × a public owner's manual, published by the
+manufacturers (the manuals are not in this repository or on the demo site; on screen the pairs have
+neutral labels):
+
+| Pair | Seat manual | Owner's manual | Packs |
+|---|---|---|---|
+| Convertible seat × 2026 minivan, forward-facing | Chicco NextFit MAX, user guide IS0200E_01 (07/2020), https://www.chiccousa.com/on/demandware.static/-/Sites-Chicco-Library/default/dw68f3ce20/manuals/nextfit/Chicco-NextFit-MAX-Manual-07-2020.pdf | 2026 Toyota Sienna, OM08082U, https://assets.sia.toyota.com/publications/en/om-s/OM08082U/pdf/OM08082U.pdf | `public/packs/convertible-demo-seat__…json` |
+| Rotating convertible seat × 2024 midsize SUV, rear- and forward-facing | CYBEX Callisto G 360 (US), owner's manual revision from 2025-03-01, from the CYBEX download center (https://download.cybex-online.com/products/callisto-g-360) | 2024 Lexus RX, OM0E216U, https://assets.sia.toyota.com/publications/en/om-s/OM0E216U/pdf/OM0E216U.pdf | `public/packs/rotating-convertible-demo-seat__…json` |
+
+How the packs were made: the cloud pack builder (one `gemini-3.5-flash-lite` call per pack through
+Firebase AI Logic, `test/live/demoPack.live.test.ts`) read one section of each manual and proposed
+checks, pages and quotes; we then looked at every cited page of the PDFs, corrected the pages it got
+wrong, and kept a quote only if a script found it word for word on the cited page. Page numbers are the PDFs' page
+numbers. The checks are in the order of the seat manual's installation steps.
+
+Sample photos come from Wikimedia Commons and Flickr under free licences (CC BY-SA, CC0); each is
+credited under the photo and in `ATTRIBUTION.md`. They do not show the demo seats or cars. There is no
+free-licence photo of a top tether yet, so the tether checks need your own photo.
+
+## Run it with your own Firebase project
+
+```bash
+npm install
+cp .env.example .env.local      # fill in your project's web app config and reCAPTCHA Enterprise site key
+npm run dev                     # http://localhost:5173/
+```
+
+Your project needs: Firebase AI Logic with the Gemini Developer API, Firestore (deploy
+`firestore.rules`, e.g. `node tools/deploy-rules.mjs`), anonymous Auth, Remote Config (template in
+`config/remote-config.template.json`, `node tools/publish-rc.mjs`), and App Check with a reCAPTCHA
+Enterprise score key for your domain. For local development register an App Check debug token and
+put it into `.env.local` as `VITE_APPCHECK_DEBUG_TOKEN` (git-ignored). Shared demo packs are written
+with `tools/seed-pack.mjs` (admin credentials), the site is deployed with `npm run build` and
+`tools/deploy-hosting.mjs` (or `firebase deploy --only hosting`).
+
+App Check note: the app uses standard App Check tokens. With limited-use tokens the AI Logic SDK
+aborts the request when the browser cannot get a token at all (for example when reCAPTCHA is
+blocked), so that browser would get no verdict; with standard tokens the request is sent and App
+Check enforcement on the server decides.
 
 ## Develop and test
 
 ```bash
-npm install
 npx tsc --noEmit
-npx vitest run                                   # unit tests with fake models
+npx vitest run                  # unit tests with fake models
 GCP_TOKEN="$(gcloud auth print-access-token)" node tools/rules-test.mjs   # Firestore rules (Rules API, nothing deployed)
 (cd firebase/rules-test && npm install && npx firebase emulators:exec --only firestore \
-  --project demo-two-manuals --config ../../firebase.json 'npx vitest run')  # Firestore rules on the emulator (needs Java)
-npm run dev                                      # test stand: http://localhost:5173/stand/
+  --project demo-two-manuals --config ../../firebase.json 'npx vitest run')  # rules on the emulator (needs Java)
+STAND=1 npm run dev             # also the developer test stand at /stand/
 ```
 
-Live tests call Firebase AI Logic on the free `gemini-3.5-flash-lite` model; inputs that are not
-ours (manual sections, photos) are passed by path and are not in the repo:
+Live tests call Firebase AI Logic on the free `gemini-3.5-flash-lite` model; inputs that are not ours
+(manual sections, photos) are passed by path and are not in the repository — see the comments at the
+top of each file in `test/live/`.
 
-```bash
-LIVE=1 npx vitest run --config vitest.live.config.ts test/live/firestoreRules.live.test.ts
-LIVE=1 TM_LIVE_INPUT=text TM_CAR_SECTION_JSON=/path/section.json npx vitest run --config vitest.live.config.ts test/live/packBuilder.live.test.ts
-LIVE=1 TM_PHOTO=/path/photo.jpg npx vitest run --config vitest.live.config.ts test/live/cloudCheck.live.test.ts
-```
+## How AI was used
 
-App Check in development: register a debug token and put it into `.env.local` as
-`VITE_APPCHECK_DEBUG_TOKEN` (git-ignored). On-device hints need desktop Chrome 159+ with the flag
-and setting above.
+- **In the app (Firebase AI Logic):** the cloud model `gemini-3.5-flash-lite` builds the check packs
+  (`src/cloud/packBuilder.ts:289`) and gives every photo verdict (`src/cloud/cloudChecker.ts:19`);
+  Chrome's built-in Gemini Nano gives the instant photo hint (`src/device/photoCheck.ts:111`) and, with
+  Gemma 4, writes the offline guide's answers (`src/guide/offlineGuide.ts:121`). Model objects are
+  created in `src/firebase/models.ts:50`, `:68`, `:84`; AI Logic is initialised in `src/firebase/init.ts:94`.
+- **Building the demo packs:** one cloud pack-builder call per pack (above); every page was then
+  looked up in the PDFs and every quote matched word for word by a script.
+- **Measuring before building:** the cloud and on-device photo checks were measured on the internal
+  photo set described above (labels made by a model, not reviewed by a person).
 
-## Data
+## Platform findings (Firebase AI Logic, Chrome built-in AI)
 
-- Vehicle manual sections are cut from the publisher's public PDF at build time and are not
-  committed (`public/manuals/` is git-ignored).
-- `test/fixtures/synthetic-seat-manual.json` is a synthetic seat manual written for tests; it
-  describes no real product.
-- No photos are stored in this repository.
+1. **`ONLY_ON_DEVICE` can quietly run in the cloud.** In `firebase/ai` (Firebase JS SDK 13.4.0), when
+   the browser has no `LanguageModel` global, no on-device adapter is created and an `ONLY_ON_DEVICE`
+   request is answered by the cloud (`inferenceSource: in_cloud`). We check availability first and
+   discard any "device" reply whose `inferenceSource` is not `on_device`.
+2. **Limited-use App Check tokens turn a reCAPTCHA failure into no answer at all.** With
+   `useLimitedUseAppCheckTokens: true`, `getLimitedUseToken()` throws when no token can be obtained and
+   the AI Logic request is never sent; with standard tokens the SDK sends the request with the token it
+   has, logs a warning, and enforcement on the server decides. We use standard tokens.
+3. **The Prompt API does not say which model it runs.** Chrome's default model and Gemma 4 (behind the
+   flag) behave very differently on photos (table above), so the app tells them apart by the token count
+   of a fixed test image (`session.measureContextUsage`) and shows hints only for Gemma 4.
+
+## Privacy guards in code
+
+- The device checker and the guide never use a "device" reply that did not come from the device
+  (platform finding 1).
+- A photo goes to the cloud only with the parent's consent; without it there is no verdict and the
+  check stays locked. Photos are not stored.
+- Unreadable or out-of-range model output becomes Not sure, never Shown.
+- The summary for a technician carries checks, pages and cloud notes — never photos.
+- A retried cloud call runs only for the same check and the same photo; a late answer about an
+  earlier photo cannot open the next step.
 
 ## Audience
 
-For parents and caregivers (adults). Two Manuals does not replace a certified child passenger
-safety technician; it shows what the manuals ask and what a photo shows.
+For parents and caregivers. Two Manuals does not replace a certified child passenger safety
+technician; it shows what the manuals ask and what a photo shows.
 
-## Pre-existing work
+## Pre-existing work and what was built in the submission period
 
-- **Idea of the step loop** — "one step → one photo → the next step opens only after the photo" —
-  comes from our earlier project StepSpotter (RetailBox Automation, submitted to other hackathons in
-  September 2026). No StepSpotter code is used here; this repository was written from scratch
-  during the #BuildHybridAI submission period.
-- **Prompt wording and the A/B/C approaches** come from the accuracy measurement we ran for this
-  project during the submission period (not pre-existing).
-- Third-party open-source packages: Firebase JS SDK, zod, Vite, Vitest, TypeScript, pypdf
-  (used by the slicing tool) — under their own licences.
+- **The step loop idea** — "one step → one photo → the next step opens only after the photo" — comes
+  from our earlier project StepSpotter (RetailBox Automation, September 2026). No StepSpotter code is
+  used; this repository was written during the #BuildHybridAI submission period (its history starts on
+  2026-11-24).
+- Built in the submission period: the photo-check measurement, the pack builder, the hybrid router and
+  step lock, the offline guide, the web app, the demo packs and the Firebase setup.
+- Third-party open-source packages: Firebase JS SDK, zod, Vite, Vitest, TypeScript, pypdf (slicing
+  tool) — under their own licences. Fonts: Source Serif 4 and Source Sans 3 (SIL OFL 1.1).
 
 ## License
 
