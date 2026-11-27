@@ -248,3 +248,5 @@ a { color: var(--link); }
 .notice { margin-top: 8px; font-size: 16px; }
 
 .btn svg { width: 16px; height: 19px; margin-right: 8px; flex: none; }
+/* the same card height on every check, so the zoom does not jump between checks */
+.cols .card { min-height: 548px; }
