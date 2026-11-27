@@ -6,7 +6,7 @@
  * Pure reducer — no I/O, no timers — so every rule is unit-tested.
  */
 import type { RouteResult } from '../device/router';
-import type { Pack, Verdict } from '../schema';
+import type { InstallPath, Pack, Verdict } from '../schema';
 
 export type StepStatus =
   | 'waiting_photo'
@@ -15,7 +15,9 @@ export type StepStatus =
   | 'unsure'
   | 'awaiting_cloud'
   | 'shown'
-  | 'technician';
+  | 'technician'
+  /** The check belongs to the other installation method. Never counts as passed. */
+  | 'not_used';
 
 export interface StepState {
   checkId: string;
@@ -35,6 +37,8 @@ export interface FlowState {
   handoff: boolean;
   /** Last refusal or error for the UI (e.g. "locked", a DeviceModelError code). */
   notice: Notice | null;
+  /** Installation method the parent picked; null when the pack has no method-specific checks. */
+  installPath: InstallPath | null;
 }
 
 export type FlowEvent =
@@ -45,14 +49,31 @@ export type FlowEvent =
   | { type: 'next' }
   | { type: 'send_to_technician' };
 
-export function createFlow(pack: Pack): FlowState {
+/** Index of the first check at or after `from` that is in use, or -1. */
+function nextInUse(steps: StepState[], from: number): number {
+  for (let i = from; i < steps.length; i++) if (steps[i]!.status !== 'not_used') return i;
+  return -1;
+}
+
+/**
+ * @param installPath the installation method the parent picked. Checks tagged with the other
+ *                    method become "not_used" (skipped, never passed). Without it every check is used.
+ */
+export function createFlow(pack: Pack, installPath: InstallPath | null = null): FlowState {
+  const steps: StepState[] = pack.checks.map((c) => ({
+    checkId: c.id,
+    status: installPath && c.install_path && c.install_path !== installPath ? 'not_used' : 'waiting_photo',
+    attempts: 0,
+  }));
+  const first = nextInUse(steps, 0);
   return {
     pack,
-    index: 0,
-    steps: pack.checks.map((c) => ({ checkId: c.id, status: 'waiting_photo', attempts: 0 })),
-    finished: false,
+    index: first < 0 ? 0 : first,
+    steps,
+    finished: first < 0,
     handoff: false,
     notice: null,
+    installPath,
   };
 }
 
@@ -103,13 +124,13 @@ export function reduce(s: FlowState, e: FlowEvent): FlowState {
 
     case 'next': {
       if (step.status !== 'shown') return { ...s, notice: 'locked' };
-      const index = s.index + 1;
-      return { ...s, index: Math.min(index, s.steps.length - 1), finished: index >= s.steps.length, notice: null };
+      const index = nextInUse(s.steps, s.index + 1);
+      return { ...s, index: index < 0 ? s.index : index, finished: index < 0, notice: null };
     }
 
     case 'send_to_technician': {
       if (!HANDOFF_OK.includes(step.status)) return { ...s, notice: 'locked' };
-      const steps = s.steps.map((st, i) => (i >= s.index ? { ...st, status: 'technician' as const } : st));
+      const steps = s.steps.map((st, i) => (i >= s.index && st.status !== 'not_used' ? { ...st, status: 'technician' as const } : st));
       return { ...s, steps, finished: true, handoff: true, notice: null };
     }
   }
@@ -130,6 +151,7 @@ export interface TechnicianItem {
 export interface TechnicianPack {
   seat: string;
   car: string;
+  installPath: InstallPath | null;
   items: TechnicianItem[];
 }
 
@@ -137,6 +159,7 @@ export function technicianPack(s: FlowState): TechnicianPack {
   return {
     seat: s.pack.seat,
     car: s.pack.car,
+    installPath: s.installPath,
     items: s.pack.checks.map((c, i) => {
       const st = s.steps[i]!;
       return {

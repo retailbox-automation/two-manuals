@@ -6,7 +6,19 @@
  * Measured by TM-L1 on 24.11.2026: a 776-page owner's manual in one request timed out (503),
  * the 20-page "Child safety" section answered correctly in 4.6 s.
  */
-import { CAR_YEAR_MAX, CAR_YEAR_MIN, EditionSchema, PACK_MAX_CHECKS, parsePack, type Check, type Pack } from '../schema';
+import {
+  CAR_YEAR_MAX,
+  CAR_YEAR_MIN,
+  EditionSchema,
+  PACK_MAX_CHECKS,
+  QUOTE_MAX,
+  REMINDERS_MAX,
+  parsePack,
+  type Check,
+  type InstallPath,
+  type Pack,
+  type Reminder,
+} from '../schema';
 import type { PromptModel, PromptPart } from '../ai/types';
 
 export type ManualKind = 'seat' | 'car';
@@ -105,12 +117,28 @@ export const PACK_RESPONSE_SCHEMA = {
           seat_page: { type: 'integer', nullable: true },
           car_page: { type: 'integer', nullable: true },
           safety_tag: { type: 'boolean' },
+          seat_quote: { type: 'string', nullable: true },
+          car_quote: { type: 'string', nullable: true },
+          install_path: { type: 'string', enum: ['lower_anchors', 'seat_belt'], nullable: true },
         },
-        required: ['id', 'title', 'photo_must_show', 'seat_page', 'car_page', 'safety_tag'],
+        required: ['id', 'title', 'photo_must_show', 'seat_page', 'car_page', 'safety_tag', 'seat_quote', 'car_quote', 'install_path'],
+      },
+    },
+    reminders: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          text: { type: 'string' },
+          seat_page: { type: 'integer', nullable: true },
+          car_page: { type: 'integer', nullable: true },
+        },
+        required: ['id', 'text', 'seat_page', 'car_page'],
       },
     },
   },
-  required: ['checks'],
+  required: ['checks', 'reminders'],
 } as const;
 
 const TITLE_MAX = 120;
@@ -132,9 +160,15 @@ function instructions(req: PackRequest, limits: PackLimits): string {
     describeFacts(req.facts),
     `Write between ${limits.minChecks} and ${limits.maxChecks} checks a parent can prove with ONE photo each.`,
     'Each check must follow from what these sections say (where both manuals matter, cite both).',
-    'Only write checks about installation parts a photo can show. Do not write checks about the child\'s weight or age:',
-    'the app compares those numbers with the manual limits itself. Do use the child details to pick the installation method',
-    'both manuals allow for this child (for example lower anchors or the vehicle belt), and read the limits exactly.',
+    'The photo is of the EMPTY installed car seat, with no child in it. Only write checks such a photo can prove.',
+    'Anything that needs the child in the seat (harness straps at the shoulders, chest clip at armpit level) or that a',
+    'photo cannot prove (for example "less than one inch of movement" at the belt path) goes into "reminders", never into checks.',
+    'Do not write checks or reminders about the child\'s weight or age: the app compares those numbers with the manual limits itself.',
+    'If both manuals allow two installation methods for this child (the lower anchors, and the vehicle seat belt), write',
+    'one check for each method and set install_path to "lower_anchors" or "seat_belt"; the parent picks one method and',
+    'the other check is skipped. Checks that apply to both methods get install_path null. Read the limits exactly.',
+    'A check about the vehicle seat belt must ask the photo to show the belt through the belt path AND the belt\'s latch',
+    'plate inserted into the buckle.',
     'If the vehicle manual says how the top tether strap must pass the head restraint, include that as its own check.',
     'For every check give:',
     '- id: short lowercase slug;',
@@ -142,7 +176,11 @@ function instructions(req: PackRequest, limits: PackLimits): string {
     '- photo_must_show: the exact parts a photo must show for the check to count as visible;',
     '- seat_page / car_page: the PDF page number where the manual says it, using the PDF page numbers stated',
     '  for each section below (not the printed page labels); null if that manual does not cover the check;',
-    '- safety_tag: true if a mistake in this check can stop the seat from holding the child in a crash.',
+    '- safety_tag: true if a mistake in this check can stop the seat from holding the child in a crash;',
+    '- seat_quote / car_quote: ONE short sentence (at most 25 words) copied word for word from that page of that manual',
+    '  which states the instruction; null if that manual is not cited or the page has no such sentence;',
+    '- install_path: "lower_anchors", "seat_belt" or null (see above).',
+    `Reminders (at most ${REMINDERS_MAX}): id, text (one short line), seat_page / car_page as above.`,
     'Never describe an installation as acceptable or approved; describe only what must be visible.',
   ].join('\n');
 }
@@ -195,6 +233,49 @@ export function packFitsRequest(pack: Pack, req: PackRequest): boolean {
   );
 }
 
+/** Things a photo of the empty seat cannot prove; such "checks" are turned into reminders. */
+const NOT_PHOTO_PROVABLE = /\b(chest clip|armpit|harness strap|harness straps|at or (below|above) the (child'?s )?shoulders?|shoulder level|inch of movement|less than (one|1|an) inch|moves? (no )?more than)\b/i;
+/** A check about routing or buckling the vehicle seat belt. */
+const BELT_CHECK = /\b(vehicle|car|lap[- ]shoulder|lap) (seat )?belt\b|\bseat belt\b/i;
+const BUCKLE_CLAUSE = "and the belt's latch plate inserted into the buckle";
+
+function normText(t: string): string {
+  return t
+    .toLowerCase()
+    .replace(/[\u2018\u2019\u201c\u201d"'`]/g, '')
+    .replace(/-\s*\n\s*/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+/** Text of one PDF page in the given text sections, or null (PDF sections cannot be checked here). */
+function pageText(req: PackRequest, manual: ManualKind, page: number): string | null {
+  for (const s of req.sections) {
+    if (s.manual !== manual || s.content.kind !== 'text') continue;
+    const p = s.content.pages.find((x) => x.page === page);
+    if (p) return p.text;
+  }
+  return null;
+}
+
+/**
+ * A quote is kept only if it is word for word on the cited page (ignoring case, punctuation and
+ * line breaks). Quotes against PDF attachments cannot be checked in code and are dropped.
+ */
+export function verifiedQuote(req: PackRequest, manual: ManualKind, page: number | null, raw: unknown): string | null {
+  if (page === null || typeof raw !== 'string') return null;
+  const q = raw.trim().replace(/\s+/g, ' ');
+  if (!q || q.length > QUOTE_MAX || q.split(' ').length > 30) return null;
+  const text = pageText(req, manual, page);
+  if (text === null) return null;
+  const nq = normText(q);
+  return nq.length >= 8 && normText(text).includes(nq) ? q : null;
+}
+
+function installPath(raw: unknown): InstallPath | undefined {
+  return raw === 'lower_anchors' || raw === 'seat_belt' ? raw : undefined;
+}
+
 export async function buildPack(req: PackRequest, model: PromptModel, limits: PackLimits): Promise<PackBuildResult> {
   const bad = requestError(req);
   if (bad) throw new PackError('bad_request', bad);
@@ -217,6 +298,7 @@ export async function buildPack(req: PackRequest, model: PromptModel, limits: Pa
   if (!Array.isArray(rawChecks)) throw new PackError('bad_output', 'the cloud model returned no checks array');
 
   const dropped: PackBuildResult['dropped'] = [];
+  const moved: Reminder[] = [];
   const seen = new Set<string>();
   const checks: Check[] = [];
   rawChecks.forEach((item: unknown, i) => {
@@ -244,16 +326,52 @@ export async function buildPack(req: PackRequest, model: PromptModel, limits: Pa
       dropped.push({ id, why: 'missing title or photo_must_show' });
       return;
     }
+    if (NOT_PHOTO_PROVABLE.test(`${title} ${photo_must_show}`)) {
+      dropped.push({ id, why: 'needs the child in the seat or is not provable by a photo: kept as a reminder' });
+      moved.push({ id, text: title.slice(0, 160), seat_page: seat_page as number | null, car_page: car_page as number | null });
+      return;
+    }
+    let mustShow = photo_must_show;
+    if (BELT_CHECK.test(`${title} ${photo_must_show}`) && /belt path/i.test(`${title} ${photo_must_show}`) && !/buckle/i.test(mustShow)) {
+      mustShow = `${mustShow.replace(/[.\s]+$/, '')}, ${BUCKLE_CLAUSE}.`.slice(0, MUST_SHOW_MAX);
+      dropped.push({ id, why: 'photo_must_show had no buckle; added the latch plate in the buckle' });
+    }
     seen.add(id);
+    const sp = seat_page as number | null;
+    const cp = car_page as number | null;
+    const seat_quote = verifiedQuote(req, 'seat', sp, rc.seat_quote);
+    const car_quote = verifiedQuote(req, 'car', cp, rc.car_quote);
+    if (rc.seat_quote && !seat_quote) dropped.push({ id, why: 'seat_quote is not word for word on the cited page' });
+    if (rc.car_quote && !car_quote) dropped.push({ id, why: 'car_quote is not word for word on the cited page' });
+    const path = installPath(rc.install_path);
     checks.push({
       id,
       title,
-      photo_must_show,
-      seat_page: seat_page as number | null,
-      car_page: car_page as number | null,
+      photo_must_show: mustShow,
+      seat_page: sp,
+      car_page: cp,
       safety_tag: rc.safety_tag === true,
+      ...(seat_quote ? { seat_quote } : {}),
+      ...(car_quote ? { car_quote } : {}),
+      ...(path ? { install_path: path } : {}),
     });
   });
+
+  const reminders: Reminder[] = [];
+  const rawReminders = (raw as { reminders?: unknown })?.reminders;
+  for (const [i, item] of [...(Array.isArray(rawReminders) ? rawReminders : []), ...moved].entries()) {
+    if (!item || typeof item !== 'object') continue;
+    const rr = item as Record<string, unknown>;
+    const text = String(rr.text ?? '').trim().slice(0, 160);
+    let sp = rr.seat_page ?? null;
+    let cp = rr.car_page ?? null;
+    if (sp !== null && !inRanges(sp, seatRanges)) sp = null;
+    if (cp !== null && !inRanges(cp, carRanges)) cp = null;
+    if (!text || (sp === null && cp === null)) continue;
+    let rid = slug(rr.id, `reminder-${i + 1}`);
+    while (reminders.some((r) => r.id === rid)) rid = `${rid}-${i + 1}`;
+    reminders.push({ id: rid, text, seat_page: sp as number | null, car_page: cp as number | null });
+  }
 
   const max = Math.min(limits.maxChecks, PACK_MAX_CHECKS);
   if (checks.length < limits.minChecks) {
@@ -271,6 +389,7 @@ export async function buildPack(req: PackRequest, model: PromptModel, limits: Pa
       seat_edition: editionId(req.editions.seat),
       car_edition: editionId(req.editions.car),
       checks: checks.slice(0, max),
+      ...(reminders.length ? { reminders: reminders.slice(0, REMINDERS_MAX) } : {}),
     });
   } catch (e) {
     throw new PackError('bad_output', e instanceof Error ? e.message : String(e));

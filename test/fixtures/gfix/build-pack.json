@@ -52,7 +52,7 @@
         }
       },
       "limits": {
-        "minChecks": 5,
+        "minChecks": 4,
         "maxChecks": 7
       },
       "model_stub": {
@@ -92,14 +92,6 @@
               "safety_tag": true
             },
             {
-              "id": "chest-clip",
-              "title": "Chest clip at armpit level",
-              "photo_must_show": "The clip closed at armpit level.",
-              "seat_page": 24,
-              "car_page": null,
-              "safety_tag": false
-            },
-            {
               "id": "level-indicator",
               "title": "Indicator inside the zone",
               "photo_must_show": "The bubble inside the marked zone.",
@@ -107,10 +99,27 @@
               "car_page": null,
               "safety_tag": false
             }
+          ],
+          "reminders": [
+            {
+              "id": "chest-clip",
+              "text": "Chest clip at armpit level",
+              "seat_page": 24,
+              "car_page": null
+            }
           ]
         },
         "model": "gemini-3.5-flash-lite",
-        "dropped": []
+        "dropped": [
+          {
+            "id": "chest-clip",
+            "why": "needs the child in the seat or is not provable by a photo: kept as a reminder"
+          }
+        ]
+      },
+      "tmweb_translation": {
+        "why": "CT2711-TMWEB, task 3 (ORCH answer at DAY lane close, item 4): a check that needs the child in the seat (chest clip at armpit level) is a text reminder without a verdict, not a photo check. The chest clip moves to pack.reminders; minChecks 5 -> 4 so this 5-item reply still builds.",
+        "old_expected_checks": 5
       }
     },
     {
@@ -163,7 +172,7 @@
         }
       },
       "limits": {
-        "minChecks": 5,
+        "minChecks": 4,
         "maxChecks": 7
       },
       "model_stub": {
@@ -203,14 +212,6 @@
               "safety_tag": true
             },
             {
-              "id": "chest-clip",
-              "title": "Chest clip at armpit level",
-              "photo_must_show": "The clip closed at armpit level.",
-              "seat_page": 24,
-              "car_page": null,
-              "safety_tag": false
-            },
-            {
               "id": "level-indicator",
               "title": "Indicator inside the zone",
               "photo_must_show": "The bubble inside the marked zone.",
@@ -226,15 +227,31 @@
               "car_page": null,
               "safety_tag": false
             }
+          ],
+          "reminders": [
+            {
+              "id": "chest-clip",
+              "text": "Chest clip at armpit level",
+              "seat_page": 24,
+              "car_page": null
+            }
           ]
         },
         "model": "gemini-3.5-flash-lite",
         "dropped": [
           {
+            "id": "chest-clip",
+            "why": "needs the child in the seat or is not provable by a photo: kept as a reminder"
+          },
+          {
             "id": "invented-page",
             "why": "car_page 12 is outside the car manual sections"
           }
         ]
+      },
+      "tmweb_translation": {
+        "why": "CT2711-TMWEB, task 3 (ORCH answer at DAY lane close, item 4): a check that needs the child in the seat (chest clip at armpit level) is a text reminder without a verdict, not a photo check. The chest clip moves to pack.reminders; minChecks 5 -> 4 so this 5-item reply still builds.",
+        "old_expected_checks": 6
       }
     },
     {

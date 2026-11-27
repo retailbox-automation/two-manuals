@@ -6,9 +6,9 @@
  */
 import { current, type FlowState, type StepStatus } from '../flow/stepMachine';
 import { formatPageRef, type Strings } from './strings';
-import type { Check, Verdict } from '../schema';
+import type { Check, Pack, Verdict } from '../schema';
 
-export type ChipKind = 'shown' | 'not_shown' | 'not_sure' | 'waiting';
+export type ChipKind = 'shown' | 'not_shown' | 'not_sure' | 'waiting' | 'not_used';
 
 export interface Chip {
   kind: ChipKind;
@@ -29,12 +29,20 @@ export interface StripItem {
 
 export type Action = 'take_photo' | 'retake' | 'where_to_look' | 'send_to_technician' | 'retry_cloud' | 'ask_consent' | 'next';
 
+/** One manual's words on a check card: which manual, its page, and the short quote if the pack has one. */
+export interface ManualQuote {
+  manual: 'seat' | 'car';
+  label: string;
+  page: number;
+  quote: string | null;
+}
+
 export interface CheckCard {
   checkId: string;
   number: number;
   total: number;
   /** "What the manuals ask": the check and where both manuals say it. */
-  manualsAsk: { heading: string; text: string; pageRef: string };
+  manualsAsk: { heading: string; text: string; pageRef: string; quotes: ManualQuote[] };
   /** "What the photo shows": the cloud answer (null before the first photo). */
   photoShows: { heading: string; chip: Chip; reason: string; source: string } | null;
   /** The on-device hint, labelled as a hint; shown only while it is all there is or next to the answer. */
@@ -67,7 +75,13 @@ export function checkStrip(flow: FlowState, s: Strings): StripItem[] {
       title: c.title,
       pageRef: formatPageRef(s, c.seat_page, c.car_page),
       status: st.status,
-      chip: answer ? chipFor(answer, s) : st.status === 'awaiting_cloud' ? { kind: 'waiting', label: s.chipWaiting } : null,
+      chip: answer
+        ? chipFor(answer, s)
+        : st.status === 'awaiting_cloud'
+          ? { kind: 'waiting', label: s.chipWaiting }
+          : st.status === 'not_used'
+            ? { kind: 'not_used', label: s.chipNotUsed }
+            : null,
       current: cur?.checkId === c.id,
     };
   });
@@ -87,6 +101,7 @@ function actionsFor(status: StepStatus, heldReason: string | undefined, isLast: 
     case 'shown':
       return isLast ? [] : ['next'];
     case 'technician':
+    case 'not_used':
       return [];
   }
 }
@@ -110,12 +125,25 @@ export function checkCard(flow: FlowState, s: Strings): CheckCard | null {
     checkId: c.id,
     number: i + 1,
     total: flow.pack.checks.length,
-    manualsAsk: { heading: s.sectionManualsAsk, text: c.title, pageRef: formatPageRef(s, c.seat_page, c.car_page) },
+    manualsAsk: { heading: s.sectionManualsAsk, text: c.title, pageRef: formatPageRef(s, c.seat_page, c.car_page), quotes: manualQuotes(c, s) },
     photoShows: answer ? { heading: s.sectionPhotoShows, chip: chipFor(answer, s), reason: answer.reason, source: s.sourceCloud } : null,
     hint: hint ? { chip: chipFor(hint, s), reason: hint.reason, source: s.sourceDevice } : null,
     waiting: step.status === 'awaiting_cloud' ? waitingText(last?.heldReason, s) : null,
     actions: actionsFor(step.status, last?.heldReason, i === flow.pack.checks.length - 1),
   };
+}
+
+/** The car manual first, then the seat manual (the order of screen B), only manuals that cite a page. */
+export function manualQuotes(c: Check, s: Strings): ManualQuote[] {
+  const out: ManualQuote[] = [];
+  if (c.car_page !== null) out.push({ manual: 'car', label: s.carManual, page: c.car_page, quote: c.car_quote ?? null });
+  if (c.seat_page !== null) out.push({ manual: 'seat', label: s.seatManual, page: c.seat_page, quote: c.seat_quote ?? null });
+  return out;
+}
+
+/** Text reminders of the pack (no verdict, no photo): what the parent checks with the child in the seat. */
+export function reminderList(pack: Pack, s: Strings): Array<{ id: string; text: string; pageRef: string }> {
+  return (pack.reminders ?? []).map((r) => ({ id: r.id, text: r.text, pageRef: formatPageRef(s, r.seat_page, r.car_page) }));
 }
 
 /** "Show me where to look": what the photo has to show and the pages that say so. */

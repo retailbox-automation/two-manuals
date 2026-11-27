@@ -186,3 +186,63 @@ describe('technician pack', () => {
     expect(JSON.stringify(tp)).not.toMatch(/base64|inlineData|image\//);
   });
 });
+
+describe('installation method (lower anchors or seat belt)', () => {
+  const methodPack: Pack = {
+    ...pack,
+    checks: [
+      { ...pack.checks[0]! },
+      { ...pack.checks[1]!, id: 'anchors', install_path: 'lower_anchors' },
+      { ...pack.checks[2]!, id: 'belt', install_path: 'seat_belt' },
+      { ...pack.checks[0]!, id: 'last', safety_tag: false },
+    ],
+  };
+
+  it('checks of the other method start as not_used; the rest wait for a photo', () => {
+    const s = createFlow(methodPack, 'lower_anchors');
+    expect(s.steps.map((x) => x.status)).toEqual(['waiting_photo', 'waiting_photo', 'not_used', 'waiting_photo']);
+    expect(s.installPath).toBe('lower_anchors');
+  });
+
+  it('next skips a not_used check and never marks it shown', () => {
+    let s = createFlow(methodPack, 'lower_anchors');
+    s = reduce(photoAndResult(s, 'SHOWN'), { type: 'next' });
+    expect(current(s)!.checkId).toBe('anchors');
+    s = reduce(photoAndResult(s, 'SHOWN'), { type: 'next' });
+    expect(current(s)!.checkId).toBe('last');
+    expect(s.steps[2]!.status).toBe('not_used');
+    s = reduce(photoAndResult(s, 'SHOWN'), { type: 'next' });
+    expect(s.finished).toBe(true);
+    expect(s.steps[2]!.status).toBe('not_used');
+  });
+
+  it('seat belt: the anchors check is skipped instead', () => {
+    let s = createFlow(methodPack, 'seat_belt');
+    s = reduce(photoAndResult(s, 'SHOWN'), { type: 'next' });
+    expect(current(s)!.checkId).toBe('belt');
+  });
+
+  it('a photo for a not_used check is ignored (it cannot be "passed")', () => {
+    const s = createFlow(methodPack, 'lower_anchors');
+    const after = reduce(s, { type: 'photo_taken', checkId: 'belt' });
+    expect(after).toBe(s);
+  });
+
+  it('sending to a technician keeps not_used checks as not_used', () => {
+    let s = createFlow(methodPack, 'lower_anchors');
+    s = photoAndResult(s, 'NOT_SHOWN');
+    s = reduce(s, { type: 'send_to_technician' });
+    expect(s.steps.map((x) => x.status)).toEqual(['technician', 'technician', 'not_used', 'technician']);
+    expect(technicianPack(s).installPath).toBe('lower_anchors');
+  });
+
+  it('without a method every check is used (old behaviour)', () => {
+    expect(createFlow(methodPack).steps.every((x) => x.status === 'waiting_photo')).toBe(true);
+  });
+
+  it('a pack whose first check is of the other method starts at the first used one', () => {
+    const p: Pack = { ...methodPack, checks: [methodPack.checks[2]!, methodPack.checks[0]!] };
+    const s = createFlow(p, 'lower_anchors');
+    expect(current(s)!.checkId).toBe('a');
+  });
+});

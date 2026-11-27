@@ -7,6 +7,32 @@ export const PACK_MAX_CHECKS = 7;
 
 const Page = z.number().int().positive().nullable();
 
+/** Longest manual quote shown on a check card (one short sentence). */
+export const QUOTE_MAX = 200;
+/** At most this many text reminders (checks a photo of an empty seat cannot prove). */
+export const REMINDERS_MAX = 4;
+
+/** How the child seat is held: by the lower anchors (LATCH) or by the vehicle seat belt. */
+export const InstallPathSchema = z.enum(['lower_anchors', 'seat_belt']);
+export type InstallPath = z.infer<typeof InstallPathSchema>;
+
+/**
+ * Something the manuals ask that a photo of the EMPTY installed seat cannot show (harness at the
+ * child's shoulders, chest clip at armpit level, "less than an inch of movement"). Shown as a
+ * text reminder with its page; it never gets a verdict and never opens or closes a step.
+ */
+export const ReminderSchema = z
+  .object({
+    id: z.string().min(1).max(64).regex(/^[a-z0-9_-]+$/, 'id must be a lowercase slug'),
+    text: z.string().min(1).max(160),
+    seat_page: Page,
+    car_page: Page,
+  })
+  .refine((r) => r.seat_page !== null || r.car_page !== null, {
+    message: 'a reminder must cite at least one manual page',
+  });
+export type Reminder = z.infer<typeof ReminderSchema>;
+
 /** Model year range accepted for a vehicle (key part and stored field). */
 export const CAR_YEAR_MIN = 1990;
 export const CAR_YEAR_MAX = 2100;
@@ -28,6 +54,15 @@ export const CheckSchema = z
     car_page: Page,
     /** Checks with this tag always get a cloud second look before they pass. */
     safety_tag: z.boolean(),
+    /** Short verbatim sentence from the seat manual page (shown in "What the manuals ask"). */
+    seat_quote: z.string().min(1).max(QUOTE_MAX).optional(),
+    /** Short verbatim sentence from the car manual page. */
+    car_quote: z.string().min(1).max(QUOTE_MAX).optional(),
+    /**
+     * Set only on checks that belong to one installation method. The parent picks the method
+     * at the start; checks of the other method show as "Not used" and are never "passed".
+     */
+    install_path: InstallPathSchema.optional(),
   })
   .refine((c) => c.seat_page !== null || c.car_page !== null, {
     message: 'a check must cite at least one manual page',
@@ -43,6 +78,7 @@ export const PackSchema = z
     seat_edition: EditionSchema,
     car_edition: EditionSchema,
     checks: z.array(CheckSchema).min(1).max(PACK_MAX_CHECKS),
+    reminders: z.array(ReminderSchema).max(REMINDERS_MAX).optional(),
   })
   .refine((p) => new Set(p.checks.map((c) => c.id)).size === p.checks.length, {
     message: 'check ids must be unique',

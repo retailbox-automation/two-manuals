@@ -41,6 +41,9 @@ export const STRINGS = {
   btnWhereToLook: 'Show me where to look',
   btnNext: 'Next check',
   whereToLookIntro: 'The photo needs to show:',
+  chipNotUsed: 'Not used',
+  carManual: 'Car manual',
+  seatManual: 'Seat manual',
 } as const;
 
 export type StringKey = keyof typeof STRINGS;

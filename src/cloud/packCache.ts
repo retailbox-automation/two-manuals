@@ -78,6 +78,7 @@ export class FirestorePackCache implements PackCache {
       seat_edition: d.seat_edition,
       car_edition: d.car_edition,
       checks: d.checks,
+      ...(Array.isArray(d.reminders) ? { reminders: d.reminders } : {}),
     } as Pack;
   }
 
@@ -88,7 +89,16 @@ export class FirestorePackCache implements PackCache {
       car_year: pack.car_year,
       seat_edition: pack.seat_edition,
       car_edition: pack.car_edition,
-      checks: pack.checks,
+      // The user's own packs keep only the six fields the security rules accept for a check;
+      // quotes, the installation method and reminders exist only in the shared (admin-built) packs.
+      checks: pack.checks.map(({ id, title, photo_must_show, seat_page, car_page, safety_tag }) => ({
+        id,
+        title,
+        photo_must_show,
+        seat_page,
+        car_page,
+        safety_tag,
+      })),
       model: this.model,
       createdBy: this.uid,
       createdAt: serverTimestamp(),

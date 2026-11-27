@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkCard, checkStrip, whereToLook } from '../../src/ui/viewModel';
+import { checkCard, checkStrip, reminderList, whereToLook } from '../../src/ui/viewModel';
 import { createFlow, reduce, type FlowState } from '../../src/flow/stepMachine';
 import type { RouteResult } from '../../src/device/router';
 import { STRINGS, findBannedWord } from '../../src/ui/strings';
@@ -60,7 +60,15 @@ describe('check strip', () => {
 describe('check card', () => {
   it('before a photo: what the manuals ask, no answer, take a photo or see where to look', () => {
     const card = checkCard(createFlow(SAMPLE_PACK), s)!;
-    expect(card.manualsAsk).toEqual({ heading: 'What the manuals ask', text: SAMPLE_PACK.checks[0]!.title, pageRef: 'seat manual p.44 · car manual p.79' });
+    expect(card.manualsAsk).toEqual({
+      heading: 'What the manuals ask',
+      text: SAMPLE_PACK.checks[0]!.title,
+      pageRef: 'seat manual p.44 · car manual p.79',
+      quotes: [
+        { manual: 'car', label: 'Car manual', page: 79, quote: null },
+        { manual: 'seat', label: 'Seat manual', page: 44, quote: null },
+      ],
+    });
     expect(card.photoShows).toBeNull();
     expect(card.actions).toEqual(['take_photo', 'where_to_look']);
   });
@@ -117,5 +125,49 @@ describe('show me where to look', () => {
   it('gives what the photo must show and the pages', () => {
     const c = SAMPLE_PACK.checks[0]!;
     expect(whereToLook(c, s)).toEqual({ intro: s.whereToLookIntro, mustShow: c.photo_must_show, pageRef: 'seat manual p.44 · car manual p.79' });
+  });
+});
+
+describe('installation method: checks of the other method are "Not used", never passed', () => {
+  const pack = {
+    ...SAMPLE_PACK,
+    checks: SAMPLE_PACK.checks.map((c) =>
+      c.id === 'c3_lower_anchors_attached'
+        ? { ...c, install_path: 'lower_anchors' as const, seat_quote: 'Attach the lower connectors.' }
+        : c.id === 'c6_belt_through_path_buckled'
+          ? { ...c, install_path: 'seat_belt' as const }
+          : c,
+    ),
+    reminders: [{ id: 'harness_shoulders', text: 'Harness straps at or above the shoulders.', seat_page: 30, car_page: null }],
+  };
+
+  it('lower anchors: the belt-path check shows "Not used" and has no answer chip of its own', () => {
+    const strip = checkStrip(createFlow(pack, 'lower_anchors'), s);
+    const belt = strip.find((x) => x.checkId === 'c6_belt_through_path_buckled')!;
+    expect(belt.status).toBe('not_used');
+    expect(belt.chip).toEqual({ kind: 'not_used', label: 'Not used' });
+    expect(strip.find((x) => x.checkId === 'c3_lower_anchors_attached')!.status).toBe('waiting_photo');
+  });
+
+  it('seat belt: the lower-anchor check is "Not used" instead', () => {
+    const strip = checkStrip(createFlow(pack, 'seat_belt'), s);
+    expect(strip.find((x) => x.checkId === 'c3_lower_anchors_attached')!.chip?.kind).toBe('not_used');
+    expect(strip.find((x) => x.checkId === 'c6_belt_through_path_buckled')!.status).toBe('waiting_photo');
+  });
+
+  it('quotes come from the pack, car manual first', () => {
+    let flow = createFlow(pack, 'lower_anchors');
+    while (flow.pack.checks[flow.index]!.id !== 'c3_lower_anchors_attached') {
+      const id = flow.pack.checks[flow.index]!.id;
+      flow = withResult(flow, routed(id, { final: v(id, 'SHOWN', 'cloud') }));
+      flow = reduce(flow, { type: 'next' });
+    }
+    const card = checkCard(flow, s)!;
+    expect(card.manualsAsk.quotes.map((q) => q.manual)).toEqual(['car', 'seat']);
+    expect(card.manualsAsk.quotes[1]!.quote).toBe('Attach the lower connectors.');
+  });
+
+  it('reminders are listed with their pages and carry no verdict', () => {
+    expect(reminderList(pack, s)).toEqual([{ id: 'harness_shoulders', text: 'Harness straps at or above the shoulders.', pageRef: 'seat manual p.30' }]);
   });
 });
