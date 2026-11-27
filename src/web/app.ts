@@ -23,7 +23,7 @@ import type { PhotoInput } from '../device/photoCheck';
 import type { Check, InstallPath, Verdict } from '../schema';
 import { formatPageRef } from '../ui/strings';
 import { h, svg, ICON_ARROW, ICON_CLOUD, ICON_LOCK } from './dom';
-import { DEMO, topicOf, type SampleCatalog, type SamplePhoto } from './demo';
+import { DEMO_PAIRS, DIRECTION_TEXT, pairById, topicOf, type DemoPair, type Direction, type SampleCatalog, type SamplePhoto } from './demo';
 import type { LoadedPack } from './packLoader';
 import { photoFromUrl, preparePhoto } from './photo';
 import { mailtoLink, PATH_TEXT, technicianText } from './summary';
@@ -59,6 +59,10 @@ export interface AppDeps {
   services: Services;
   tm: TwoManuals;
   pack: LoadedPack;
+  /** Loads the shared pack of another pair or direction. */
+  loadPack: (pair: DemoPair, direction: Direction) => Promise<LoadedPack>;
+  pairId: DemoPair['id'];
+  direction: Direction;
   samples: SampleCatalog;
   device: DeviceModelInfo;
 }
@@ -72,7 +76,10 @@ const MODEL_LABEL: Record<DeviceModelInfo['kind'], string> = {
 
 export class TwoManualsApp {
   private screen: Screen = 'start';
-  private installPath: InstallPath = DEMO.defaultPath;
+  private installPath: InstallPath;
+  private pair: DemoPair;
+  private direction: Direction;
+  private loadingPack = false;
   private consent = true;
   private flow: FlowState | null = null;
   private photos = new Map<string, PhotoRecord>();
@@ -88,6 +95,9 @@ export class TwoManualsApp {
     private root: HTMLElement,
     private d: AppDeps,
   ) {
+    this.pair = pairById(d.pairId);
+    this.direction = this.pair.directions.includes(d.direction) ? d.direction : this.pair.directions[0]!;
+    this.installPath = this.pair.defaultPath;
     this.fileInput = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', capture: 'environment', class: 'sr', 'aria-hidden': 'true' });
     this.fileInput.addEventListener('change', () => {
       const f = this.fileInput.files?.[0];
@@ -115,6 +125,8 @@ export class TwoManualsApp {
     return {
       screen: this.screen,
       device: { kind: this.d.device.kind, tokens: this.d.device.tokens, showHint: this.d.device.showHint, status: this.d.device.status },
+      pair: this.pair.id,
+      direction: this.direction,
       pack: { from: this.d.pack.from, key: this.d.pack.key, checks: this.d.pack.pack.checks.length },
       installPath: this.installPath,
       cloudCalls: this.cloudCalls,
@@ -135,6 +147,28 @@ export class TwoManualsApp {
     this.screen = this.flow.finished ? 'summary' : 'check';
     this.render();
     window.scrollTo(0, 0);
+  }
+
+  private async choosePair(id: DemoPair['id'], dir: Direction) {
+    const P = pairById(id);
+    if (P.id === this.pair.id && dir === this.direction) return;
+    this.loadingPack = true;
+    this.render();
+    try {
+      const pack = await this.d.loadPack(P, dir);
+      this.d.pack = pack;
+      if (P.id !== this.pair.id) this.installPath = P.defaultPath;
+      this.pair = P;
+      this.direction = dir;
+      const url = new URL(location.href);
+      url.searchParams.set('pair', P.id);
+      url.searchParams.set('dir', dir);
+      history.replaceState(null, '', url);
+    } catch (e) {
+      this.notice = e instanceof Error ? e.message : String(e);
+    }
+    this.loadingPack = false;
+    this.render();
   }
 
   private restart() {
@@ -319,7 +353,8 @@ export class TwoManualsApp {
   private header(): HTMLElement {
     const lp = this.d.pack;
     const total = this.d.pack.pack.checks.length;
-    const pages = DEMO.pages.seat + DEMO.pages.car;
+    const D = this.pair;
+    const pages = D.pages.seat + D.pages.car;
     const dev = this.d.device;
     return h(
       'header',
@@ -329,7 +364,7 @@ export class TwoManualsApp {
       h(
         'div',
         { class: 'pkg' },
-        h('div', { class: 'pkg-1' }, h('span', { class: 'caps' }, DEMO.display.seat), ' × ', DEMO.display.car, ' · ', DEMO.display.position, ' · ', DEMO.display.child),
+        h('div', { class: 'pkg-1' }, h('span', { class: 'caps' }, D.display.seat), ' × ', D.display.car, ' · ', DIRECTION_TEXT[this.direction]),
         h(
           'div',
           { class: 'pkg-2' },
@@ -412,15 +447,39 @@ export class TwoManualsApp {
           h('h2', null, 'Demo pair'),
           h(
             'div',
-            { class: 'pair' },
-            h('div', { class: 'm' }, DEMO.display.seat, h('small', null, `${DEMO.display.seatNote} · seat manual, ${DEMO.pages.seat} pages`)),
-            h('div', { class: 'x' }, '×'),
-            h('div', { class: 'm' }, DEMO.display.car, h('small', null, `${DEMO.display.carNote} · ${DEMO.pages.car} pages`)),
+            { class: 'pairs' },
+            ...DEMO_PAIRS.map((P) =>
+              h(
+                'button',
+                { class: `pair${P.id === this.pair.id ? ' on' : ''}`, 'aria-pressed': String(P.id === this.pair.id), 'data-testid': `pair-${P.id}`, onclick: () => void this.choosePair(P.id, P.directions[0]!) },
+                h('div', { class: 'm' }, P.display.seat, h('small', null, `${P.display.seatNote} · seat manual, ${P.pages.seat} pages`)),
+                h('div', { class: 'x' }, '×'),
+                h('div', { class: 'm' }, P.display.car, h('small', null, `${P.display.carNote} · ${P.pages.car} pages`)),
+              ),
+            ),
           ),
+          this.pair.directions.length > 1
+            ? [
+                h('h3', null, 'Which way does the seat face?'),
+                h(
+                  'div',
+                  { class: 'methods' },
+                  ...this.pair.directions.map((dir) =>
+                    h(
+                      'button',
+                      { class: `method${this.direction === dir ? ' on' : ''}`, 'aria-pressed': String(this.direction === dir), 'data-testid': `dir-${dir}`, onclick: () => void this.choosePair(this.pair.id, dir) },
+                      h('b', null, dir === 'rear' ? 'Rear-facing' : 'Forward-facing'),
+                      h('span', null, dir === 'rear' ? 'seat turned toward the back of the car' : 'seat turned toward the front of the car'),
+                    ),
+                  ),
+                ),
+              ]
+            : '',
           h(
             'p',
             null,
-            `Child: ${DEMO.display.child}, forward-facing, ${DEMO.display.position} seat. `,
+            this.loadingPack ? 'Loading the checks… ' : '',
+            `${DIRECTION_TEXT[this.direction][0]!.toUpperCase()}${DIRECTION_TEXT[this.direction].slice(1)}, ${this.pair.display.position} seat. `,
             `${lp.pack.checks.length} photo checks, each with the pages and words of both manuals. `,
             lp.model ? `The pages and quotes were prepared in the cloud (${lp.model} through Firebase AI Logic) and checked against the PDFs` : 'The pages and quotes were checked against the PDFs',
             built ? ` (${built}).` : '.',
@@ -433,7 +492,7 @@ export class TwoManualsApp {
             h('input', { type: 'checkbox', checked: this.consent, 'data-testid': 'consent', onchange: (e: Event) => ((this.consent = (e.target as HTMLInputElement).checked), this.render()) }),
             h('span', null, 'Send each photo to the cloud (Gemini through Firebase AI Logic) for the verdict. Photos are not stored. Without this, no check can open the next one.'),
           ),
-          h('div', { class: 'row-btns start-btn' }, h('button', { class: 'btn btn-main', 'data-testid': 'start', onclick: () => this.start() }, 'Start the 7 checks')),
+          h('div', { class: 'row-btns start-btn' }, h('button', { class: 'btn btn-main', 'data-testid': 'start', onclick: () => this.start() }, `Start the ${this.d.pack.pack.checks.length} checks`)),
         ),
         h(
           'div',
@@ -777,7 +836,8 @@ export class TwoManualsApp {
     if (!flow) return [];
     const items = checkStrip(flow, this.s);
     const allShown = flow.steps.every((s) => s.status === 'shown' || s.status === 'not_used');
-    const text = technicianText(flow, { seat: DEMO.display.seat, car: DEMO.display.car, position: DEMO.display.position, child: DEMO.display.child }, this.s);
+    const D = this.pair;
+    const text = technicianText(flow, { seat: D.display.seat, car: D.display.car, position: D.display.position, child: `${D.display.child}, ${DIRECTION_TEXT[this.direction]}` }, this.s);
     const reminders = reminderList(flow.pack, this.s);
     const ta = h('textarea', { class: 'summary-text', readonly: true, 'data-testid': 'tech-summary' }, text);
     return [

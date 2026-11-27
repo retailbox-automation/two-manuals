@@ -28,26 +28,81 @@ export interface SamplePhoto {
 
 export type CheckTopic = 'tether_hook' | 'under_head_restraint' | 'lower_anchors' | 'strap_flat' | 'tether_tight' | 'seat_belt_path' | 'recline';
 
-export const DEMO = {
-  /** Pack identity (slugs used in the pack key; not shown on screen). */
-  seat: 'convertible-demo-seat',
-  car: 'minivan-demo-2026',
-  carYear: 2026,
-  editions: { seat: 'is0200e-01', car: 'om08082u' } satisfies ManualEditions,
-  facts: { direction: 'forward', childWeightLb: 31, seatPosition: 'second row, right' } satisfies ChildFacts,
+export type Direction = 'forward' | 'rear';
+
+export interface DemoPair {
+  id: 'a' | 'b';
+  /** Pack identity (slugs used in the pack key; never shown on screen). */
+  seat: string;
+  car: string;
+  carYear: number;
+  editions: ManualEditions;
+  directions: Direction[];
+  /** Child weight used for the pack key, when the pair has one. */
+  weightLb?: number;
+  seatPosition: string;
   /** Neutral labels for the screen and the technician summary (contest rules: no third-party marks). */
-  display: {
-    seat: 'Convertible car seat',
-    seatNote: 'forward-facing, 5-point harness',
-    car: '2026 minivan',
-    carNote: "owner's manual, child-restraint section",
-    position: 'rear right',
-    child: '31 lb',
-  },
+  display: { seat: string; seatNote: string; car: string; carNote: string; position: string; child: string };
   /** Page counts of the two public manuals the pack was read from. */
-  pages: { seat: 106, car: 776 },
-  defaultPath: 'lower_anchors' as InstallPath,
-};
+  pages: { seat: number; car: number };
+  defaultPath: InstallPath;
+}
+
+export const DEMO_PAIRS: DemoPair[] = [
+  {
+    id: 'a',
+    seat: 'convertible-demo-seat',
+    car: 'minivan-demo-2026',
+    carYear: 2026,
+    editions: { seat: 'is0200e-01', car: 'om08082u' },
+    directions: ['forward'],
+    weightLb: 31,
+    seatPosition: 'second row, right',
+    display: {
+      seat: 'Convertible car seat',
+      seatNote: 'forward-facing, 5-point harness',
+      car: '2026 minivan',
+      carNote: "owner's manual, child-restraint section",
+      position: 'rear right',
+      child: '31 lb',
+    },
+    pages: { seat: 106, car: 776 },
+    defaultPath: 'lower_anchors',
+  },
+  {
+    id: 'b',
+    seat: 'rotating-convertible-demo-seat',
+    car: 'midsize-suv-demo-2024',
+    carYear: 2024,
+    editions: { seat: 'us-r234-2025-03-01', car: 'om0e216u' },
+    directions: ['rear', 'forward'],
+    seatPosition: 'rear, outboard',
+    display: {
+      seat: 'Rotating convertible car seat',
+      seatNote: 'turns in its base, rear- or forward-facing',
+      car: '2024 midsize SUV',
+      carNote: "owner's manual, child-restraint section",
+      position: 'rear outboard',
+      child: 'toddler',
+    },
+    pages: { seat: 162, car: 616 },
+    defaultPath: 'seat_belt',
+  },
+];
+
+/** Back-compat alias: the first pair. */
+export const DEMO = DEMO_PAIRS[0]!;
+
+export function pairById(id: string | null | undefined): DemoPair {
+  return DEMO_PAIRS.find((p) => p.id === id) ?? DEMO_PAIRS[0]!;
+}
+
+/** Child details that go into the pack key (direction, and weight when the pair has one). */
+export function factsFor(pair: DemoPair, direction: Direction): ChildFacts {
+  return { direction, ...(pair.weightLb !== undefined ? { childWeightLb: pair.weightLb } : {}), seatPosition: pair.seatPosition };
+}
+
+export const DIRECTION_TEXT: Record<Direction, string> = { forward: 'forward-facing', rear: 'rear-facing' };
 
 /** Which topic a check of the demo pack is about (by its id and title). */
 export function topicOf(c: Pick<Check, 'id' | 'title'>): CheckTopic | null {

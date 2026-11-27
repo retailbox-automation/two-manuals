@@ -3,7 +3,7 @@ import './styles.css';
 import { initFirebase } from '../firebase/init';
 import { createTwoManuals } from '../app';
 import { loadDemoPack } from './packLoader';
-import { loadSamples } from './demo';
+import { loadSamples, pairById, type Direction } from './demo';
 import { TwoManualsApp } from './app';
 
 function fitZoom() {
@@ -19,8 +19,12 @@ async function main() {
   try {
     const services = await initFirebase();
     const tm = createTwoManuals(services);
-    const [pack, samples, device] = await Promise.all([loadDemoPack(services.db, services.uid !== null), loadSamples(), tm.deviceModel()]);
-    new TwoManualsApp(root, { services, tm, pack, samples, device });
+    const q = new URLSearchParams(location.search);
+    const pair = pairById(q.get('pair'));
+    const direction = (pair.directions.includes(q.get('dir') as Direction) ? q.get('dir') : pair.directions[0]) as Direction;
+    const loadPack = (p: typeof pair, d: Direction) => loadDemoPack(services.db, services.uid !== null, p, d);
+    const [pack, samples, device] = await Promise.all([loadPack(pair, direction), loadSamples(), tm.deviceModel()]);
+    new TwoManualsApp(root, { services, tm, pack, samples, device, loadPack, pairId: pair.id, direction });
   } catch (e) {
     root.innerHTML = '';
     const p = document.createElement('p');

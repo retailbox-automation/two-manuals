@@ -1,0 +1,108 @@
+{
+ "seat": "rotating-convertible-demo-seat",
+ "car": "midsize-suv-demo-2024",
+ "car_year": 2024,
+ "seat_edition": "us-r234-2025-03-01",
+ "car_edition": "om0e216u",
+ "checks": [
+  {
+   "id": "c1_tether_hook_on_anchor",
+   "title": "Top tether hook clipped to the tether anchor",
+   "photo_must_show": "The metal top tether hook of the car seat, closed around the vehicle's tether anchor bar or ring (usually marked with an anchor symbol), with the strap leading from the hook toward the car seat.",
+   "seat_page": 44,
+   "car_page": 57,
+   "safety_tag": true,
+   "seat_quote": "Locate the vehicle Tether Anchor and attach the Tether Hook (pg. 28).",
+   "car_quote": "Do not attach the top strap to anything other than the anchor bracket."
+  },
+  {
+   "id": "c3_lower_anchors_attached",
+   "title": "Lower anchor connectors attached",
+   "photo_must_show": "A car seat lower anchor connector (hook or rigid clip on a strap or arm) closed around a metal lower anchor bar in the seat crease.",
+   "seat_page": 51,
+   "car_page": 54,
+   "safety_tag": true,
+   "seat_quote": "ATTACH LOWER ANCHOR CONNECTORS TO VEHICLE LOWER ANCHORS.",
+   "car_quote": "Latch the hooks of the lower attachments onto the LATCH anchors.",
+   "install_path": "lower_anchors"
+  },
+  {
+   "id": "c2_tether_under_headrest",
+   "title": "Tether strap goes under the head restraint",
+   "photo_must_show": "The vehicle head restraint with both posts and the car seat's tether strap going through the gap below the head restraint, between the posts.",
+   "seat_page": null,
+   "car_page": 56,
+   "safety_tag": true,
+   "car_quote": "When installing the child restraint system with the head restraint being raised, be sure to have the top tether strap pass underneath the head restraint."
+  },
+  {
+   "id": "c8_belt_tensioner_closed",
+   "title": "Belt tensioner on the base closed and locked",
+   "photo_must_show": "The belt tensioner on the child seat base fully closed and locked, with the vehicle belt or the lower anchor strap running under it across the belt path.",
+   "seat_page": 47,
+   "car_page": null,
+   "safety_tag": true,
+   "seat_quote": "If Belt Tensioner does not lock, slightly loosen Lap/Shoulder Belt."
+  },
+  {
+   "id": "c7_tether_tight",
+   "title": "Tether strap tight",
+   "photo_must_show": "The full run of the tether strap from the car seat to the anchor, straight and taut with no loops or sag.",
+   "seat_page": 48,
+   "car_page": 56,
+   "safety_tag": false,
+   "seat_quote": "Pull Tether Adjuster Strap to tighten fully, then tuck free end of Tether Strap between Base and vehicle seat.",
+   "car_quote": "Open the anchor bracket cover, latch the hook onto the anchor bracket and tighten the top tether strap."
+  },
+  {
+   "id": "c6_belt_through_path_buckled",
+   "title": "Vehicle belt through the belt path and buckled",
+   "photo_must_show": "The vehicle seat belt passing through the car seat's belt path opening, and the belt's latch plate inserted into the buckle.",
+   "seat_page": 46,
+   "car_page": 50,
+   "safety_tag": true,
+   "seat_quote": "BUCKLE THE VEHICLE BELT. Make sure the belt lies flat and is not twisted.",
+   "car_quote": "Run the seat belt through the child restraint system and insert the plate…",
+   "install_path": "seat_belt"
+  },
+  {
+   "id": "c5_recline_ok",
+   "title": "Recline indicator in range",
+   "photo_must_show": "The car seat's recline indicator up close: the indicator arrow inside the marked FORWARD-FACING recline zone.",
+   "seat_page": 40,
+   "car_page": null,
+   "safety_tag": true,
+   "seat_quote": "The Recline Indicator Arrow (pgs. 27, 29) MUST be within the correct recline zone for proper use."
+  }
+ ],
+ "reminders": [
+  {
+   "id": "base_moves_one_inch",
+   "text": "The base moves no more than 1 inch side to side or front to back.",
+   "seat_page": 48,
+   "car_page": null
+  },
+  {
+   "id": "seat_locked_direction",
+   "text": "The seat is turned and locked in the FORWARD-FACING position before driving.",
+   "seat_page": 39,
+   "car_page": null
+  },
+  {
+   "id": "harness_height",
+   "text": "Harness straps at or just above the child's shoulders (forward-facing).",
+   "seat_page": 38,
+   "car_page": null
+  },
+  {
+   "id": "chest_clip_armpits",
+   "text": "Chest clip even with the child's armpits.",
+   "seat_page": 41,
+   "car_page": null
+  }
+ ],
+ "model": "gemini-3.5-flash-lite",
+ "builtAt": "2026-11-27T01:20:38.472Z",
+ "key": "rotating-convertible-demo-seat__midsize-suv-demo-2024__2024__us-r234-2025-03-01__om0e216u__forward",
+ "provenance": "Checks: our measured photo checks plus one check the cloud pack builder proposed for this seat (belt tensioner closed). Pages and quotes: proposed by the cloud pack builder (one gemini-3.5-flash-lite call through Firebase AI Logic over one section of each manual) and checked against both PDFs page by page; pages it got wrong were corrected by hand. Every quote is word for word from the cited PDF page."
+}

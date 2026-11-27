@@ -203,3 +203,7 @@ a { color: var(--link); }
 .fine { margin-top: 12px; font: 400 14.5px/20px var(--sans); color: var(--muted); }
 .err { margin: 40px; padding: 18px 22px; border-radius: 12px; background: var(--red-soft); font: 400 18px/26px var(--sans); }
 .foot-note { margin: 26px 40px 0; font: 400 14px/20px var(--sans); color: var(--muted); }
+
+.pairs { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 14px; }
+.pairs .pair { text-align: left; margin-top: 0; cursor: pointer; border: 1.5px solid #e3d8c6; }
+.pairs .pair.on { border-color: var(--navy); box-shadow: 0 0 0 2px var(--navy) inset; background: #f1f6fb; }
