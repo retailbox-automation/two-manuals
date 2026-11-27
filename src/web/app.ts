@@ -365,13 +365,12 @@ export class TwoManualsApp {
     const de = document.documentElement;
     const w = de.clientWidth || window.innerWidth;
     let z = w / 1440;
-    if (this.screen === 'check') {
+    // The check screen fits down to its row of buttons, the start screen down to its Start button.
+    const anchor = this.screen === 'check' ? this.root.querySelector('.actions') : this.screen === 'start' ? this.root.querySelector('[data-testid=start]') : null;
+    if (anchor) {
       const cur = parseFloat(de.style.getPropertyValue('--zoom')) || 1;
-      const actions = this.root.querySelector('.actions');
-      if (actions) {
-        const natural = (actions.getBoundingClientRect().bottom - this.root.getBoundingClientRect().top) / cur + 14;
-        z = Math.min(z, (window.innerHeight || 880) / natural);
-      }
+      const natural = (anchor.getBoundingClientRect().bottom - this.root.getBoundingClientRect().top) / cur + 14;
+      z = Math.min(z, (window.innerHeight || 880) / natural);
     }
     z = Math.max(0.55, Math.min(1.5, z));
     de.style.setProperty('--zoom', z.toFixed(4));
