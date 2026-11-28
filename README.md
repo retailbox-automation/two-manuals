@@ -3,15 +3,15 @@
 **Demo video (2:50):** https://youtu.be/4e3HCh7xKn4 · **Live demo:** https://twomanuals.retailbox-automation.com (desktop Chrome)
 
 Two Manuals checks a child car seat installation against **both** manuals — the car seat manual and
-the car's owner's manual — one photo at a time. Each check shows what the two manuals ask, with the
-page and a short quote from each. The parent takes a photo; Chrome's built-in model gives an instant
+the car's owner's manual — one photo at a time. (NHTSA's national study found at least one misuse in 46% of car seats and boosters, 61% of forward-facing seats; DOT HS 812 142, 2011 data.) Each check shows what the manuals ask, with the
+page and a word-for-word quote (from both manuals where both cover the check). The parent takes a photo; Chrome's built-in model gives an instant
 hint on the computer, and the cloud gives the answer: **Shown**, **Not shown** or **Not sure**. The
 next check opens only after the cloud says the photo shows the current one. The app never calls an
 installation correct or approved; anything unclear goes to a certified technician.
 
 **Try it:** https://twomanuals.retailbox-automation.com (same app: https://rb-two-manuals-23ef.web.app) —
-desktop Chrome; see "On-device model" below for the instant hints. Pick a demo pair, pick how the seat is installed, and use the sample photos under each
-check or upload your own.
+desktop Chrome; see "On-device model" below for the instant hints. Pick a demo pair, pick how the seat is installed, and use the sample photos where a
+check has them, or upload your own.
 
 ## Judge it in 90 seconds
 
@@ -35,7 +35,7 @@ Frames from a screen recording of the live demo:
 | The device hints, the cloud decides | open a check, use a sample photo | a "Hint from this computer (Gemma 4)" badge on the photo, then "Verdict from the cloud" with "device hint matched / differed — the cloud counts" |
 | Code, not a model, opens the next check | click a later check in the strip before taking a photo | "Take a photo that shows this check to open the next one." — `src/flow/stepMachine.ts` |
 | Offline guide on the device, with fixed answers on risky topics | "Show me where to look" → ask "Can I skip this photo?" | the same fixed answer every time: the manuals or a certified technician — `src/guide/dangerTopics.ts` |
-| Every check cites both manuals | the left half of every check | page number and a word-for-word sentence from each manual |
+| Every check cites the manuals | the left half of every check | the page and a word-for-word quote; in each demo pack 4 of 7 checks quote both manuals |
 | App Check | `src/firebase/init.ts:62` | reCAPTCHA Enterprise provider |
 
 ## Hybrid inference with Firebase AI Logic
@@ -49,7 +49,7 @@ Frames from a screen recording of the live demo:
 | Which on-device model Chrome has | on the computer | Prompt API `measureContextUsage` of a fixed 960×540 test image — `src/device/modelFingerprint.ts` |
 | Shared packs, the user's own packs | Firestore | shared `packs/{key}` are read-only for clients (written by an admin tool); `users/{uid}/packs/{key}` are created once with a validated shape — `firestore.rules` |
 | Model names, timeouts, texts | Remote Config | defaults in `src/config/rc.ts`, template `config/remote-config.template.json` |
-| Abuse protection | App Check | reCAPTCHA Enterprise in the browser; debug provider in development |
+| Abuse protection | App Check | reCAPTCHA Enterprise in the browser, enforced for Firebase AI Logic and Firestore; debug provider in development |
 | Identity for the pack cache | Firebase Auth | anonymous sign-in |
 
 Why both halves: an on-device model cannot read two manuals of hundreds of pages, and the pack needs
@@ -217,7 +217,7 @@ technician; it shows what the manuals ask and what a photo shows.
 - **The step loop idea** — "one step → one photo → the next step opens only after the photo" — comes
   from our earlier project StepSpotter (RetailBox Automation, September 2026). No StepSpotter code is
   used; this repository was written during the #BuildHybridAI submission period (its history starts on
-  2026-11-24).
+  2026-11-24 UTC).
 - Built in the submission period: the photo-check measurement, the pack builder, the hybrid router and
   step lock, the offline guide, the web app, the demo packs and the Firebase setup.
 - Third-party open-source packages: Firebase JS SDK, zod, Vite, Vitest, TypeScript, pypdf (slicing
