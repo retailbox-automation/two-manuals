@@ -1,5 +1,7 @@
 # Two Manuals
 
+**Demo video (2:50):** https://youtu.be/4e3HCh7xKn4 · **Live demo:** https://twomanuals.retailbox-automation.com (desktop Chrome)
+
 Two Manuals checks a child car seat installation against **both** manuals — the car seat manual and
 the car's owner's manual — one photo at a time. Each check shows what the two manuals ask, with the
 page and a short quote from each. The parent takes a photo; Chrome's built-in model gives an instant
@@ -12,6 +14,20 @@ desktop Chrome; see "On-device model" below for the instant hints. Pick a demo p
 check or upload your own.
 
 ## Judge it in 90 seconds
+
+Frames from a screen recording of the live demo:
+
+![Start screen of Two Manuals: two demo pairs (convertible car seat × 2026 minivan, rotating convertible car seat × 2024 midsize SUV), the choice between lower anchors and vehicle seat belt, the consent checkbox for sending photos to the cloud, and a "What runs where" panel listing Gemini Nano (Gemma 4) in Chrome and gemini-3.5-flash-lite in the cloud](docs/media/start-pair-and-install.jpg)
+
+*Pick a demo pair and how the seat is installed; the panel on the right says what runs on the computer and what runs in the cloud.*
+
+![Check 1 of 7, recline indicator in range: on the left the seat manual's page 60 and its quoted sentence; on the right a sample photo with the badge "Not shown — Hint from this computer (Gemma 4), not the verdict", below it "Shown" with the reason and "Verdict from the cloud · device hint differed — the cloud counts", and a note that check 2 of 7 is open](docs/media/check-hint-and-cloud-verdict.jpg)
+
+*A check: page and quote from the manual on the left. The hint from this computer said Not shown, the cloud said Shown, and the cloud counts: only then did check 2 open. Sample photo: Safe States Alliance, CC0 (see `ATTRIBUTION.md`).*
+
+![The "Show me where to look" panel for the recline check: what the photo needs to show with the seat manual page, the question "Can I skip this photo?" and a fixed answer that sends the parent to the seat manual, the car manual or a certified child passenger safety technician](docs/media/offline-guide-fixed-answer.jpg)
+
+*The offline guide: "Can I skip this photo?" gets the same fixed answer every time (the manuals or a certified technician), with no model call.*
 
 | What we claim | Where to see it | What you will see |
 |---|---|---|
