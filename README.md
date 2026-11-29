@@ -9,6 +9,8 @@ hint on the computer, and the cloud gives the answer: **Shown**, **Not shown** o
 next check opens only after the cloud says the photo shows the current one. The app never calls an
 installation correct or approved; anything unclear goes to a certified technician.
 
+**Measured, so the device only hints:** on our internal set of 427 photo × check pairs where the part is not visible, the cloud verdict route said "shown" on 3.7 % [2.3–6.0]; Chrome's default on-device model, answering directly, said "shown" on 56.7 % [51.9–61.3]. Labels made by a model, not reviewed by a person — details in [Route: the device hints, the cloud decides](#route-the-device-hints-the-cloud-decides).
+
 **Try it:** https://twomanuals.retailbox-automation.com (same app: https://rb-two-manuals-23ef.web.app) —
 desktop Chrome; see "On-device model" below for the instant hints. Pick a demo pair, pick how the seat is installed, and use the sample photos where a
 check has them, or upload your own.
