@@ -250,3 +250,96 @@ a { color: var(--link); }
 .btn svg { width: 16px; height: 19px; margin-right: 8px; flex: none; }
 /* the same card height on every check, so the zoom does not jump between checks */
 .cols .card { min-height: 548px; }
+
+/* ── phone and narrow windows (≤ 800 px): one column at real size, nothing past the right edge.
+   Only this block applies there; the 1440 px layout above (and its zoom) is what every wider window gets. ── */
+@media (max-width: 800px) {
+  #app { width: auto; zoom: 1; padding-bottom: 24px; }
+
+  /* header: brand and device chip on one line, the pair below */
+  .hdr { flex-wrap: wrap; gap: 4px 12px; min-height: 0; padding: 10px 16px 4px; }
+  .brand { font-size: 30px; line-height: 36px; }
+  .hdr-div { display: none; }
+  .pkg { order: 3; flex: 1 1 100%; min-width: 0; }
+  .pkg-1 { font-size: 16px; line-height: 22px; }
+  .pkg-2 { font-size: 14px; line-height: 20px; }
+  .devchip { padding: 4px 10px; font-size: 13px; line-height: 18px; }
+  .banner { margin: 4px 16px 8px; padding: 10px 12px; font-size: 15px; line-height: 21px; }
+  .banner > div { min-width: 0; }
+  .banner .small-btn { flex: none; }
+  .banner code { font-size: 13px; overflow-wrap: anywhere; }
+
+  .title { margin: 8px 16px 0; font-size: 24px; line-height: 30px; }
+
+  /* start and summary screens: one column */
+  .panel { grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 12px 16px 0; }
+  .box { min-width: 0; padding: 16px; }
+  .box h2 { font-size: 23px; line-height: 30px; }
+  .box h3 { font-size: 19px; line-height: 25px; }
+  .box p { font-size: 16px; line-height: 23px; }
+  .pair { gap: 10px; padding: 12px; }
+  .pair .m { flex: 1 1 0; min-width: 0; font-size: 17px; line-height: 22px; }
+  .pair .m small { font-size: 13.5px; line-height: 18px; }
+  .pair .x { font-size: 22px; line-height: 22px; }
+  .methods { grid-template-columns: minmax(0, 1fr); }
+  .method b { font-size: 18px; line-height: 24px; }
+  .method span { font-size: 14.5px; line-height: 19px; }
+  .consent { font-size: 15px; line-height: 21px; }
+  .devbox .row { flex-wrap: wrap; gap: 2px 12px; font-size: 15px; line-height: 21px; }
+  .devbox .row b { margin-left: auto; text-align: right; }
+  .list li { flex-wrap: wrap; gap: 4px 10px; font-size: 16px; line-height: 22px; }
+  .list li .t { flex: 1 1 0; min-width: 0; }
+  .list li .p { order: 3; flex: 1 1 100%; padding-left: 36px; white-space: normal; font-size: 14px; }
+  .reminders li .p { padding-left: 0; }
+  .summary-text { height: 200px; }
+
+  /* check screen: strip of dots, then the manuals, the verdict and the photo in one column */
+  .stepbar { flex-wrap: wrap; padding: 0 8px; }
+  .step .lbl, .step .pg, .step .tag { display: none; }
+  .bar-div { display: none; }
+  .lockpill { flex: 1 1 100%; width: auto; margin: 6px 8px 0; padding: 8px 12px; font-size: 15px; line-height: 20px; }
+  .cols { grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 12px 16px 0; }
+  .cols .card { min-width: 0; min-height: 0; padding: 10px 10px 14px; }
+  .band, .card-r .band { white-space: normal; padding: 4px 12px; font-size: 22px; line-height: 28px; }
+  .book { margin: 12px 0 0 2px; }
+  .book-edge { width: 30px; }
+  .book-page { flex: 1 1 0; min-width: 0; width: auto; padding: 12px 14px 14px 20px; }
+  .q-head { white-space: normal; font-size: 17px; line-height: 22px; }
+  .q-body { font-size: 19px; line-height: 25px; }
+  .q-body.para { font-size: 17px; line-height: 23px; }
+  .link-line { display: none; }
+  .pill { position: static; justify-self: center; margin: 0 auto; }
+  .photo-wrap { height: 220px; margin: 10px 0 0; }
+  .drop { height: auto; margin: 10px 0 0; padding: 14px 10px; gap: 10px; }
+  .drop-h { font-size: 20px; line-height: 26px; }
+  .drop-s { font-size: 15px; line-height: 20px; }
+  .samples { gap: 8px; }
+  .sample { width: calc(50% - 4px); }
+  .sample img { width: 100%; height: 72px; }
+  .hint { max-width: calc(100% - 24px); font-size: 13px; line-height: 18px; }
+  .verdicts { gap: 6px; margin: 10px 2px 0; }
+  .vchip { height: 40px; white-space: normal; text-align: center; font-size: 16px; line-height: 18px; }
+  .reason, .reason b { font-size: 16px; line-height: 22px; }
+  .reason, .waiting, .notice { margin: 10px 2px 0; }
+  .waiting { font-size: 15px; line-height: 21px; }
+  .srcrow { flex-wrap: wrap; gap: 8px; margin: 8px 2px 0; }
+  .src-badge { flex: 1 1 100%; flex-wrap: wrap; gap: 0 8px; font-size: 14.5px; line-height: 20px; }
+  .src-badge b { font-size: 14.5px; line-height: 20px; }
+  .src-badge svg { width: 24px; height: 24px; }
+  .src-div { display: none; }
+  .page-badge { height: 32px; font-size: 15px; }
+  .photo-credit { margin-left: 0; }
+  .actions { flex-direction: column; align-items: stretch; gap: 10px; margin: 14px 16px 0; }
+  .btn-main, .btn-alt { min-width: 0; width: 100%; height: auto; min-height: 48px; padding: 8px 16px; white-space: normal; text-align: center; font-size: 20px; line-height: 26px; }
+  .tech { white-space: normal; text-align: center; padding: 6px 0; font-size: 18px; }
+
+  /* "Show me where to look": full width */
+  .drawer { zoom: 1; width: 100%; padding: 20px 16px; border-left: none; }
+  .drawer h2 { padding-right: 32px; font-size: 24px; line-height: 30px; }
+  .drawer .must { font-size: 17px; line-height: 24px; }
+  .ask input { min-width: 0; }
+  .answer { font-size: 16px; line-height: 23px; }
+
+  .foot-note { margin: 20px 16px 0; }
+  .err { margin: 16px; }
+}

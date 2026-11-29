@@ -463,7 +463,7 @@ export class TwoManualsApp {
     const method = (p: InstallPath, title: string, sub: string) =>
       h('button', { class: `method${this.installPath === p ? ' on' : ''}`, 'aria-pressed': String(this.installPath === p), 'data-testid': `method-${p}`, onclick: () => ((this.installPath = p), this.render()) }, h('b', null, title), h('span', null, sub));
     return [
-      h('h1', { class: 'title' }, 'Check a car seat against both manuals'),
+      h('h1', { class: 'title' }, 'A child-seat install checked against both manuals, one photo at a time.'),
       h(
         'section',
         { class: 'panel' },
@@ -724,7 +724,8 @@ export class TwoManualsApp {
             { class: 'srcrow' },
             h('div', { class: 'src-badge', 'data-testid': 'source' }, svg(ICON_CLOUD), h('b', null, card.photoShows ? 'Verdict from the cloud' : 'Waiting for the cloud'), ` • ${rel}`),
             h('div', { class: 'src-div', 'aria-hidden': 'true' }),
-            h('div', { class: 'page-badge' }, `${firstPage[0]} `, h('b', null, `p.${firstPage[1]}`)),
+            // No-break space: the badge is a flex box, where a plain trailing space before <b> collapses ("manualp.60").
+            h('div', { class: 'page-badge' }, `${firstPage[0]} `, h('b', null, `p.${firstPage[1]}`)),
           ),
         );
       }
