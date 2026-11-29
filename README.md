@@ -1,6 +1,10 @@
 # Two Manuals
 
+*A child-seat install checked against both manuals, one photo at a time.*
+
 **Demo video (2:50):** https://youtu.be/4e3HCh7xKn4 · **Live demo:** https://twomanuals.retailbox-automation.com (desktop Chrome)
+
+**Requirements:** a desktop or laptop computer with Chrome; no setup, every check gets its verdict from the cloud. The page is laid out for a desktop screen: on a phone it opens, but half of it is off to the side.
 
 Two Manuals checks a child car seat installation against **both** manuals — the car seat manual and
 the car's owner's manual — one photo at a time. (NHTSA's national study found at least one misuse in 46% of car seats and boosters, 61% of forward-facing seats; DOT HS 812 142, 2011 data.) Each check shows what the manuals ask, with the
